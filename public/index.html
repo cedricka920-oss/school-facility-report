@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="en" class="h-full bg-slate-50">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Submit and track school facility maintenance reports.">
+  <title>School Facility Report System - Card MRI Development Inc.</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif'],
+          },
+          colors: {
+            emerald: {
+              50: '#ecfdf5',
+              100: '#d1fae5',
+              600: '#059669',
+              700: '#047857',
+              800: '#065f46',
+              900: '#064e3b',
+              950: '#022c22',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .modal-backdrop { backdrop-filter: blur(4px); }
+    :focus-visible { outline: 3px solid #10b981; outline-offset: 2px; }
+    button, input, select, textarea { font: inherit; }
+    button { min-height: 40px; }
+    input, select, textarea { min-height: 44px; }
+    textarea { resize: vertical; }
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body class="h-full flex flex-col font-sans text-slate-800 bg-slate-50 antialiased selection:bg-emerald-500 selection:text-white">
+
+  <!-- TOAST NOTIFICATIONS -->
+  <div id="toast-container" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] sm:w-full pointer-events-none"></div>
+
+  <!-- DELETE CONFIRMATION MODAL (ADMIN ONLY) -->
+  <div id="delete-modal" class="fixed inset-0 bg-slate-900/60 modal-backdrop z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
+      <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mb-4">
+        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+      </div>
+      <h3 class="text-lg font-bold text-slate-900">Delete Incident Report?</h3>
+      <p class="text-sm text-slate-500 mt-1">This action cannot be undone. The report will be permanently removed from the Neon database.</p>
+      <div class="mt-6 flex justify-end gap-3">
+        <button onclick="closeDeleteModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">Cancel</button>
+        <button id="confirm-delete-btn" onclick="executeDeleteTicket()" class="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 disabled:opacity-60 rounded-lg transition shadow-sm">Delete Report</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- GREEN AUTHENTICATION SCREEN -->
+  <div id="auth-modal" class="fixed inset-0 bg-emerald-950/80 modal-backdrop z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-emerald-100 my-auto">
+      
+      <!-- Green Auth Header -->
+      <div class="bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-800 p-6 text-white text-center relative">
+        <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-white/10 backdrop-blur mb-3">
+          <svg class="w-7 h-7 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+        </div>
+        <div class="text-[11px] uppercase tracking-widest font-semibold text-emerald-200 mb-0.5">Card MRI Development Inc.</div>
+        <h2 class="text-2xl font-bold tracking-tight">School Facility Report</h2>
+        <p class="text-xs text-emerald-100 mt-1 font-medium">Campus Maintenance & Defect Resolution Portal</p>
+      </div>
+
+      <!-- Auth Tab Selector -->
+      <div class="flex border-b border-slate-200 bg-emerald-50/50">
+        <button id="tab-login-btn" onclick="switchAuthTab('login')" class="flex-1 py-3 text-center text-sm font-semibold text-emerald-700 border-b-2 border-emerald-600 bg-white transition">Sign In</button>
+        <button id="tab-register-btn" onclick="switchAuthTab('register')" class="flex-1 py-3 text-center text-sm font-semibold text-slate-500 border-b-2 border-transparent hover:text-emerald-700 transition">Create Account</button>
+      </div>
+
+      <div class="p-6 sm:p-8">
+
+        <!-- SERVER / DEPLOYMENT WARNING IF OPENED VIA file:// -->
+        <div id="server-warning" class="hidden mb-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+          <div class="font-bold mb-1">Backend Server Required</div>
+          <p>This app connects to Neon PostgreSQL through the Node/Express server. Deploy on Render (or run <code class="font-mono bg-amber-100 px-1 rounded">npm start</code>) and open the <code class="font-mono bg-amber-100 px-1 rounded">https://...</code> or <code class="font-mono bg-amber-100 px-1 rounded">http://localhost:3000</code> URL.</p>
+        </div>
+        
+        <!-- LOGIN FORM -->
+        <form id="form-login" onsubmit="handleLogin(event)" class="space-y-4">
+          <div id="login-error-msg" class="hidden p-3 rounded-lg bg-red-50 border border-red-200 text-red-600 text-xs font-medium flex items-center gap-2">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <span id="login-error-text">Invalid credentials. Please try again.</span>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Email Address</label>
+            <input type="email" id="login-email" name="username" autocomplete="username" required placeholder="user@school.edu" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:bg-white focus:outline-none transition">
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Password</label>
+            <input type="password" id="login-password" name="password" autocomplete="current-password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:bg-white focus:outline-none transition">
+          </div>
+
+          <button id="login-submit-btn" type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-60 text-white font-semibold text-sm py-2.5 rounded-lg shadow-md hover:shadow transition">
+            Sign In to Portal
+          </button>
+        </form>
+
+        <!-- CREATE ACCOUNT FORM -->
+        <form id="form-register" onsubmit="handleRegister(event)" class="space-y-4 hidden">
+          <div id="register-error-msg" class="hidden p-3 rounded-lg bg-red-50 border border-red-200 text-red-600 text-xs font-medium flex items-center gap-2">
+            <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            <span id="register-error-text">Please complete all required fields.</span>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Full Name</label>
+            <input type="text" id="reg-fullname" name="name" autocomplete="name" minlength="2" maxlength="80" required placeholder="e.g. Maria Santos" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:bg-white focus:outline-none transition">
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Role Type</label>
+              <select id="reg-role" onchange="toggleAdminPasscodeField()" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:bg-white focus:outline-none transition">
+                <option value="Student">Student / Faculty (User)</option>
+                <option value="Admin">Facility Administrator</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Email Address</label>
+              <input type="email" id="reg-email" name="email" autocomplete="email" required placeholder="msantos@school.edu" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:bg-white focus:outline-none transition">
+            </div>
+          </div>
+
+          <!-- ADMIN PASSCODE FIELD -->
+          <div id="admin-code-wrapper" class="hidden">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-purple-700 mb-1">Admin Passcode / Security Key *</label>
+            <input type="password" id="reg-admin-code" placeholder="Enter Admin Security Passcode" class="w-full px-3.5 py-2 text-sm bg-purple-50/50 border border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:bg-white focus:outline-none transition">
+            <span class="text-[10px] text-slate-400 mt-0.5 block">Verified by your Render server (<code class="font-mono">ADMIN_PASSCODE</code>, default: ADMIN2026).</span>
+          </div>
+
+          <div class="space-y-4">
+            <div>
+              <label for="reg-password" class="block text-sm font-semibold text-slate-700 mb-1.5">Password</label>
+              <input type="password" id="reg-password" name="new-password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters" class="w-full px-3.5 py-3 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:bg-white focus:outline-none transition">
+              <p class="mt-1.5 text-xs text-slate-500">Use at least 8 characters.</p>
+            </div>
+            <div>
+              <label for="reg-confirm-password" class="block text-sm font-semibold text-slate-700 mb-1.5">Confirm password</label>
+              <input type="password" id="reg-confirm-password" name="confirm-password" autocomplete="new-password" minlength="8" required placeholder="Re-enter your password" class="w-full px-3.5 py-3 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:bg-white focus:outline-none transition">
+            </div>
+          </div>
+
+          <button id="register-submit-btn" type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-60 text-white font-semibold text-sm py-2.5 rounded-lg shadow-md hover:shadow transition mt-2">
+            Create Account
+          </button>
+        </form>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- APPLICATION NAVIGATION HEADER -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40 border-b border-slate-800">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row flex-wrap justify-between items-stretch sm:items-center gap-3">
+      
+      <!-- Brand Logo -->
+      <div class="flex items-center space-x-3 cursor-pointer" onclick="handleLogoClick()">
+        <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center text-white font-bold shadow-inner">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+        </div>
+        <div>
+          <span class="font-bold text-lg tracking-tight text-white block leading-none">School Facility Report</span>
+          <span id="portal-badge" class="text-[10px] text-emerald-400 font-medium tracking-wider uppercase">User Portal</span>
+        </div>
+      </div>
+
+      <!-- Navigation Links -->
+      <nav class="w-full sm:w-auto flex flex-wrap items-center bg-slate-800 p-1 rounded-xl border border-slate-700/60 text-xs font-semibold">
+        <!-- User Options -->
+        <div id="nav-user-group" class="w-full sm:w-auto flex flex-wrap items-center">
+          <button id="nav-user-reports" onclick="switchAppTab('user-reports')" class="px-3.5 py-1.5 rounded-lg text-white bg-emerald-600 transition shadow-sm">
+            My Submitted Reports
+          </button>
+          <button id="nav-user-submit" onclick="switchAppTab('user-submit')" class="px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition">
+            Report New Issue
+          </button>
+        </div>
+
+        <!-- Admin Options -->
+        <div id="nav-admin-group" class="hidden w-full sm:w-auto flex flex-wrap items-center">
+          <button id="nav-admin-dispatch" onclick="switchAppTab('admin-dispatch')" class="px-3.5 py-1.5 rounded-lg text-white bg-emerald-600 transition shadow-sm">
+            Admin Dispatch Center
+          </button>
+        </div>
+      </nav>
+
+      <!-- User Session Info -->
+      <div class="flex items-center gap-3">
+        <div class="text-right">
+          <div id="header-user-name" class="text-xs font-bold text-slate-200">User Session</div>
+          <span id="header-user-role" class="inline-block text-[10px] font-semibold text-emerald-300 bg-emerald-950 px-2 py-0.5 rounded border border-emerald-800">Student</span>
+        </div>
+        <button onclick="handleLogout()" title="Log out" class="bg-slate-800 hover:bg-red-600 hover:text-white text-slate-300 p-2 rounded-lg border border-slate-700 transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+        </button>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- MAIN APPLICATION CONTENT -->
+  <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 flex-1">
+
+    <!-- USER VIEW 1: MY SUBMITTED REPORTS -->
+    <section id="screen-user-reports" class="space-y-6">
+      
+      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div>
+          <h1 class="text-xl font-bold text-slate-900">User Dashboard & Reports</h1>
+          <p class="text-xs text-slate-500 mt-0.5">Track the status and see which maintenance technician is assigned to your report.</p>
+        </div>
+        <button onclick="switchAppTab('user-submit')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-md hover:shadow transition flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+          Report New Defect
+        </button>
+      </div>
+
+      <!-- Live User Metrics -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm">
+          <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Submitted</div>
+          <div id="u-stat-total" class="text-2xl font-extrabold text-slate-800 mt-1">0</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm">
+          <div class="text-[11px] font-bold text-amber-600 uppercase tracking-wider">Pending / In Review</div>
+          <div id="u-stat-pending" class="text-2xl font-extrabold text-amber-600 mt-1">0</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm">
+          <div class="text-[11px] font-bold text-blue-600 uppercase tracking-wider">In Progress</div>
+          <div id="u-stat-progress" class="text-2xl font-extrabold text-blue-600 mt-1">0</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm">
+          <div class="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">Resolved</div>
+          <div id="u-stat-resolved" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
+        </div>
+      </div>
+
+      <!-- User Reports Filtered Container -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-3">
+          <div class="relative w-full sm:w-72">
+            <input type="text" id="user-search" oninput="renderUserTickets()" aria-label="Search your reports" placeholder="Search by report ID, location, or tech..." class="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+            <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+          </div>
+          <div class="flex items-center gap-2 w-full sm:w-auto">
+            <select id="user-filter-status" onchange="renderUserTickets()" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none">
+              <option value="ALL">All Statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Resolved">Resolved</option>
+            </select>
+            <button type="button" onclick="refreshTickets(true)" class="text-xs bg-white hover:bg-slate-100 border border-slate-300 rounded-lg px-3 py-1.5 font-semibold text-slate-600 transition">
+              Refresh
+            </button>
+          </div>
+        </div>
+
+        <div id="user-tickets-list" class="divide-y divide-slate-100 min-h-[180px]">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+    </section>
+
+    <!-- USER VIEW 2: REPORT NEW DEFECT FORM -->
+    <section id="screen-user-submit" class="hidden max-w-2xl mx-auto">
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 sm:p-8">
+        <div class="border-b border-slate-100 pb-4 mb-6">
+          <h2 class="text-lg font-bold text-slate-900">Submit New Facility Defect Report</h2>
+          <p class="text-xs text-slate-500 mt-1">Provide clear location, issue descriptions, and photo evidence for quick maintenance processing.</p>
+        </div>
+
+        <form id="report-form" onsubmit="handleTicketSubmit(event)" class="space-y-4">
+          
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Building & Room Location *</label>
+            <input type="text" id="input-location" maxlength="120" required placeholder="e.g., Science Hall - Room 204" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:bg-white focus:outline-none transition">
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Issue Category *</label>
+              <select id="input-category" required class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:bg-white focus:outline-none transition">
+                <option value="Air Conditioning / HVAC">Air Conditioning / HVAC</option>
+                <option value="Electrical / Lighting">Electrical / Lighting</option>
+                <option value="Plumbing / Water">Plumbing / Water</option>
+                <option value="Structural / Furniture">Structural / Furniture</option>
+                <option value="Sanitation / Cleaning">Sanitation / Cleaning</option>
+                <option value="IT / Projector Hardware">IT / Projector Hardware</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Perceived Urgency *</label>
+              <select id="input-urgency" required class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:bg-white focus:outline-none transition">
+                <option value="Low">Low - Minor inconvenience</option>
+                <option value="Medium" selected>Medium - Normal repair</option>
+                <option value="High">High - Urgent / Safety Hazard</option>
+              </select>
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Issue Description *</label>
+            <textarea id="input-description" required rows="3" maxlength="1000" placeholder="What happened? Where exactly is it? When did you notice it? (e.g., Water is leaking from the ceiling AC unit near the whiteboard.)" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:bg-white focus:outline-none transition"></textarea>
+          </div>
+
+          <!-- IMAGE ATTACHMENT SECTION -->
+          <div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Attach Photo Evidence (Optional)</label>
+            <div class="flex items-center gap-3">
+              <input type="file" id="input-image" accept="image/jpeg,image/png,image/webp" onchange="previewImageAttachment(event)" class="text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer">
+            </div>
+            <div id="image-preview-container" class="mt-3 hidden">
+              <div class="relative inline-block border border-slate-200 rounded-lg overflow-hidden bg-slate-100 p-1">
+                <img id="image-preview" src="" alt="Attachment Preview" class="h-28 w-auto object-cover rounded">
+                <button type="button" onclick="removeImageAttachment()" class="absolute top-2 right-2 bg-slate-900/80 text-white rounded-full p-1 hover:bg-red-600 transition">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
+            <button type="button" onclick="switchAppTab('user-reports')" class="px-5 py-2.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Cancel</button>
+            <button id="submit-report-btn" type="submit" class="px-6 py-2.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 rounded-xl shadow-md transition">Submit Report</button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ADMIN VIEW: DISPATCH CENTER -->
+    <section id="screen-admin-dispatch" class="hidden space-y-6">
+      
+      <div class="bg-slate-900 text-white rounded-2xl p-6 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border border-slate-800">
+        <div>
+          <div class="inline-block text-[10px] uppercase tracking-widest font-bold text-emerald-400 bg-emerald-950 px-2.5 py-0.5 rounded border border-emerald-800 mb-1">Administrative Control</div>
+          <h1 class="text-xl font-bold">Facility Admin Dispatch Center</h1>
+          <p class="text-xs text-slate-400 mt-0.5">Manage reported defects, inspect photos, update statuses, set urgency, and assign technicians campus-wide.</p>
+        </div>
+      </div>
+
+      <!-- Admin Overview Cards -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
+        <div class="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm">
+          <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">All System Reports</div>
+          <div id="a-stat-total" class="text-2xl font-extrabold text-slate-800 mt-1">0</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm">
+          <div class="text-[11px] font-bold text-amber-600 uppercase tracking-wider">Pending Action</div>
+          <div id="a-stat-pending" class="text-2xl font-extrabold text-amber-600 mt-1">0</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm">
+          <div class="text-[11px] font-bold text-blue-600 uppercase tracking-wider">In Progress</div>
+          <div id="a-stat-progress" class="text-2xl font-extrabold text-blue-600 mt-1">0</div>
+        </div>
+        <div class="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm">
+          <div class="text-[11px] font-bold text-red-600 uppercase tracking-wider">High Priority</div>
+          <div id="a-stat-high" class="text-2xl font-extrabold text-red-600 mt-1">0</div>
+        </div>
+      </div>
+
+      <!-- Admin Management Console -->
+      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-3">
+          <div class="relative w-full sm:w-72">
+            <input type="text" id="admin-search" oninput="renderAdminTickets()" aria-label="Search all reports" placeholder="Search by report ID, location, reporter, or tech..." class="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none">
+            <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+            <select id="admin-filter-status" onchange="renderAdminTickets()" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none">
+              <option value="ALL">All Statuses</option>
+              <option value="Pending">Pending</option>
+              <option value="In Progress">In Progress</option>
+              <option value="Resolved">Resolved</option>
+            </select>
+            <select id="admin-filter-urgency" onchange="renderAdminTickets()" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none">
+              <option value="ALL">All Priorities</option>
+              <option value="High">High Urgency</option>
+              <option value="Medium">Medium Urgency</option>
+              <option value="Low">Low Urgency</option>
+            </select>
+            <select id="admin-filter-tech" onchange="renderAdminTickets()" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none">
+              <option value="ALL">All Technicians</option>
+              <option value="Unassigned">Unassigned</option>
+              <option value="C. Alcantara">C. Alcantara</option>
+              <option value="R. Aldemita">R. Aldemita</option>
+              <option value="J. Arban">J. Arban</option>
+            </select>
+            <button type="button" onclick="refreshTickets(true)" class="text-xs bg-white hover:bg-slate-100 border border-slate-300 rounded-lg px-3 py-1.5 font-semibold text-slate-600 transition">
+              Refresh
+            </button>
+          </div>
+        </div>
+
+        <div id="admin-tickets-list" class="divide-y divide-slate-100 min-h-[220px]">
+          <!-- Rendered dynamically -->
+        </div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <footer class="w-full border-t border-slate-200 bg-white py-4 px-4 text-center">
+    <p class="text-xs text-slate-500">School Facility Report Portal · Keep your report details and reference number for follow-up.</p>
+    <p class="mt-1 text-[11px] text-emerald-700">Connected to Neon PostgreSQL via Render API.</p>
+  </footer>
+
+  <script>
+    const TOKEN_STORAGE_KEY = 'sfr_auth_token';
+    const ASSIGNABLE_STAFF = [
+      "C. Alcantara",
+      "R. Aldemita",
+      "J. Arban"
+    ];
+
+    // APP STATE
+    let currentUser = null;
+    let tickets = [];
+    let isLoadingTickets = false;
+    let ticketToDeleteId = null;
+    let currentAttachedImageBase64 = null;
+    let autoRefreshTimer = null;
+
+    function getAuthToken() {
+      return localStorage.getItem(TOKEN_STORAGE_KEY);
+    }
+
+    function setAuthToken(token) {
+      if (token) {
+        localStorage.setItem(TOKEN_STORAGE_KEY, token);
+      } else {
+        localStorage.removeItem(TOKEN_STORAGE_KEY);
+      }
+    }
+
+    async function apiRequest(path, options = {}) {
+      if (window.location.protocol === 'file:') {
+        throw new Error('Open this page from your Render URL or http://localhost:3000 instead of file://.');
+      }
+
+      const headers = { ...(options.headers || {}) };
+      if (options.body !== undefined) {
+        headers['Content-Type'] = 'application/json';
+      }
+
+      const token = getAuthToken();
+      if (token) {
+        headers['Authorization'] = `Bearer ${token}`;
+      }
+
+      const response = await fetch(path, {
+        ...options,
+        headers,
+        body: options.body !== undefined ? JSON.stringify(options.body) : undefined
+      });
+
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        if (response.status === 401 && currentUser) {
+          handleLogout(false);
+        }
+        throw new Error(data.error || `Request failed (${response.status})`);
+      }
+
+      return data;
+    }
+
+    function escapeHTML(value) {
+      return String(value ?? '').replace(/[&<>"']/g, character => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[character]);
+    }
+
+    function isSafeDataImageUrl(value) {
+      return typeof value === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value);
+    }
+
+    function formatTimestamp(isoString) {
+      if (!isoString) return '';
+      const date = new Date(isoString);
+      if (Number.isNaN(date.getTime())) return String(isoString);
+      return date.toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' });
+    }
+
+    function createPasswordToggles() {
+      ['login-password', 'reg-password', 'reg-confirm-password', 'reg-admin-code'].forEach(id => {
+        const input = document.getElementById(id);
+        if (!input || input.dataset.toggleReady) return;
+        input.dataset.toggleReady = 'true';
+        const wrapper = document.createElement('div');
+        wrapper.className = 'relative';
+        input.parentNode.insertBefore(wrapper, input);
+        wrapper.appendChild(input);
+        input.classList.add('pr-20');
+        const toggle = document.createElement('button');
+        toggle.type = 'button';
+        toggle.className = 'absolute right-2 top-1/2 -translate-y-1/2 px-2 text-xs font-semibold text-emerald-700 hover:text-emerald-900';
+        toggle.textContent = 'Show';
+        toggle.setAttribute('aria-label', 'Show password');
+        toggle.addEventListener('click', () => {
+          const visible = input.type === 'password';
+          input.type = visible ? 'text' : 'password';
+          toggle.textContent = visible ? 'Hide' : 'Show';
+          toggle.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+        });
+        wrapper.appendChild(toggle);
+      });
+    }
+
+    // AUTH TAB SWITCHING
+    function switchAuthTab(tab) {
+      const loginForm = document.getElementById('form-login');
+      const registerForm = document.getElementById('form-register');
+      const tabLoginBtn = document.getElementById('tab-login-btn');
+      const tabRegisterBtn = document.getElementById('tab-register-btn');
+
+      document.getElementById('login-error-msg').classList.add('hidden');
+      document.getElementById('register-error-msg').classList.add('hidden');
+
+      if (tab === 'login') {
+        loginForm.classList.remove('hidden');
+        registerForm.classList.add('hidden');
+        tabLoginBtn.className = "flex-1 py-3 text-center text-sm font-semibold text-emerald-700 border-b-2 border-emerald-600 bg-white transition";
+        tabRegisterBtn.className = "flex-1 py-3 text-center text-sm font-semibold text-slate-500 border-b-2 border-transparent hover:text-emerald-700 transition";
+      } else {
+        loginForm.classList.add('hidden');
+        registerForm.classList.remove('hidden');
+        tabRegisterBtn.className = "flex-1 py-3 text-center text-sm font-semibold text-emerald-700 border-b-2 border-emerald-600 bg-white transition";
+        tabLoginBtn.className = "flex-1 py-3 text-center text-sm font-semibold text-slate-500 border-b-2 border-transparent hover:text-emerald-700 transition";
+      }
+    }
+
+    function toggleAdminPasscodeField() {
+      const role = document.getElementById('reg-role').value;
+      const codeWrapper = document.getElementById('admin-code-wrapper');
+      const codeInput = document.getElementById('reg-admin-code');
+
+      if (role === 'Admin') {
+        codeWrapper.classList.remove('hidden');
+        codeInput.required = true;
+      } else {
+        codeWrapper.classList.add('hidden');
+        codeInput.required = false;
+        codeInput.value = '';
+      }
+    }
+
+    function startAutoRefresh() {
+      stopAutoRefresh();
+      autoRefreshTimer = setInterval(() => {
+        if (currentUser && !document.hidden) {
+          refreshTickets(false);
+        }
+      }, 15000);
+    }
+
+    function stopAutoRefresh() {
+      if (autoRefreshTimer) {
+        clearInterval(autoRefreshTimer);
+        autoRefreshTimer = null;
+      }
+    }
+
+    async function enterPortal(user) {
+      currentUser = user;
+      document.getElementById('auth-modal').classList.add('hidden');
+      setupPortalForUser();
+      startAutoRefresh();
+      await refreshTickets(false);
+    }
+
+    async function restoreSession() {
+      if (window.location.protocol === 'file:') {
+        document.getElementById('server-warning').classList.remove('hidden');
+        return;
+      }
+      if (!getAuthToken()) return;
+
+      try {
+        const data = await apiRequest('/api/auth/me');
+        if (data.user) {
+          await enterPortal(data.user);
+        }
+      } catch {
+        setAuthToken(null);
+      }
+    }
+
+    // LOGIN & REGISTER HANDLERS
+    async function handleLogin(e) {
+      e.preventDefault();
+      const email = document.getElementById('login-email').value.trim();
+      const password = document.getElementById('login-password').value;
+      const errorEl = document.getElementById('login-error-msg');
+      const errorText = document.getElementById('login-error-text');
+      const submitBtn = document.getElementById('login-submit-btn');
+
+      errorEl.classList.add('hidden');
+      submitBtn.disabled = true;
+      submitBtn.innerText = 'Signing in...';
+
+      try {
+        const data = await apiRequest('/api/auth/login', {
+          method: 'POST',
+          body: { email, password }
+        });
+
+        setAuthToken(data.token);
+        await enterPortal(data.user);
+        showToast(`Welcome back, ${data.user.name}!`, 'success');
+      } catch (err) {
+        errorText.innerText = err.message || 'Invalid email or password.';
+        errorEl.classList.remove('hidden');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerText = 'Sign In to Portal';
+      }
+    }
+
+    async function handleRegister(e) {
+      e.preventDefault();
+      const fullname = document.getElementById('reg-fullname').value.trim();
+      const role = document.getElementById('reg-role').value;
+      const email = document.getElementById('reg-email').value.trim();
+      const password = document.getElementById('reg-password').value;
+      const confirmPassword = document.getElementById('reg-confirm-password').value;
+      const adminCode = document.getElementById('reg-admin-code').value.trim();
+
+      const errorEl = document.getElementById('register-error-msg');
+      const errorText = document.getElementById('register-error-text');
+      const submitBtn = document.getElementById('register-submit-btn');
+
+      errorEl.classList.add('hidden');
+      if (fullname.length < 2) {
+        errorText.innerText = 'Please enter your full name (at least 2 characters).';
+        errorEl.classList.remove('hidden');
+        return;
+      }
+      if (password.length < 8) {
+        errorText.innerText = 'Your password must contain at least 8 characters.';
+        errorEl.classList.remove('hidden');
+        return;
+      }
+      if (password !== confirmPassword) {
+        errorText.innerText = 'Your passwords do not match. Please check and try again.';
+        errorEl.classList.remove('hidden');
+        document.getElementById('reg-confirm-password').focus();
+        return;
+      }
+
+      submitBtn.disabled = true;
+      submitBtn.innerText = 'Creating account...';
+
+      try {
+        await apiRequest('/api/auth/register', {
+          method: 'POST',
+          body: { fullName: fullname, role, email, password, adminCode }
+        });
+
+        document.getElementById('form-register').reset();
+        toggleAdminPasscodeField();
+        switchAuthTab('login');
+        document.getElementById('login-email').value = email;
+        showToast('Account created successfully! Please sign in with your credentials.', 'success');
+      } catch (err) {
+        errorText.innerText = err.message || 'Could not create account.';
+        errorEl.classList.remove('hidden');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerText = 'Create Account';
+      }
+    }
+
+    function handleLogout(showMessage = true) {
+      stopAutoRefresh();
+      setAuthToken(null);
+      currentUser = null;
+      tickets = [];
+      document.getElementById('auth-modal').classList.remove('hidden');
+      document.getElementById('login-email').value = '';
+      document.getElementById('login-password').value = '';
+      switchAuthTab('login');
+      if (showMessage) {
+        showToast('You have logged out.', 'info');
+      }
+    }
+
+    // DATABASE READ
+    async function refreshTickets(showFeedback = false) {
+      if (!currentUser) return;
+      isLoadingTickets = true;
+      renderActiveList();
+
+      try {
+        const data = await apiRequest('/api/tickets');
+        tickets = data.tickets || [];
+        isLoadingTickets = false;
+        renderActiveList();
+        if (showFeedback) {
+          showToast('Reports synced with Neon database.', 'info');
+        }
+      } catch (err) {
+        isLoadingTickets = false;
+        renderActiveList();
+        if (showFeedback) {
+          showToast(err.message || 'Failed to load reports.', 'error');
+        }
+      }
+    }
+
+    function renderActiveList() {
+      if (!currentUser) return;
+      if (currentUser.role === 'Admin') {
+        renderAdminTickets();
+      } else {
+        renderUserTickets();
+      }
+    }
+
+    // ROLE BASED INTERFACE SETUP
+    function setupPortalForUser() {
+      document.getElementById('header-user-name').innerText = currentUser.name;
+      document.getElementById('header-user-role').innerText = currentUser.role;
+
+      const userNavGroup = document.getElementById('nav-user-group');
+      const adminNavGroup = document.getElementById('nav-admin-group');
+      const portalBadge = document.getElementById('portal-badge');
+
+      if (currentUser.role === 'Admin') {
+        userNavGroup.classList.add('hidden');
+        adminNavGroup.classList.remove('hidden');
+        portalBadge.innerText = 'Admin Portal';
+        portalBadge.className = 'text-[10px] text-purple-400 font-medium tracking-wider uppercase';
+        switchAppTab('admin-dispatch');
+      } else {
+        adminNavGroup.classList.add('hidden');
+        userNavGroup.classList.remove('hidden');
+        portalBadge.innerText = 'User Portal';
+        portalBadge.className = 'text-[10px] text-emerald-400 font-medium tracking-wider uppercase';
+        switchAppTab('user-reports');
+      }
+    }
+
+    function handleLogoClick() {
+      if (!currentUser) return;
+      if (currentUser.role === 'Admin') {
+        switchAppTab('admin-dispatch');
+      } else {
+        switchAppTab('user-reports');
+      }
+    }
+
+    // NAVIGATION SYSTEM
+    function switchAppTab(tab) {
+      document.getElementById('screen-user-reports').classList.add('hidden');
+      document.getElementById('screen-user-submit').classList.add('hidden');
+      document.getElementById('screen-admin-dispatch').classList.add('hidden');
+
+      const navUserReports = document.getElementById('nav-user-reports');
+      const navUserSubmit = document.getElementById('nav-user-submit');
+      const navAdminDispatch = document.getElementById('nav-admin-dispatch');
+
+      navUserReports.className = "px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition";
+      navUserSubmit.className = "px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition";
+      navAdminDispatch.className = "px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition";
+
+      if (tab === 'user-reports') {
+        document.getElementById('screen-user-reports').classList.remove('hidden');
+        navUserReports.className = "px-3.5 py-1.5 rounded-lg text-white bg-emerald-600 transition shadow-sm";
+        renderUserTickets();
+      } else if (tab === 'user-submit') {
+        document.getElementById('screen-user-submit').classList.remove('hidden');
+        navUserSubmit.className = "px-3.5 py-1.5 rounded-lg text-white bg-emerald-600 transition shadow-sm";
+      } else if (tab === 'admin-dispatch') {
+        document.getElementById('screen-admin-dispatch').classList.remove('hidden');
+        navAdminDispatch.className = "px-3.5 py-1.5 rounded-lg text-white bg-emerald-600 transition shadow-sm";
+        renderAdminTickets();
+      }
+    }
+
+    // IMAGE ATTACHMENT PREVIEW HANDLERS
+    function previewImageAttachment(e) {
+      const file = e.target.files[0];
+      if (!file) return;
+
+      const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+      if (!allowedTypes.includes(file.type)) {
+        e.target.value = '';
+        showToast('Please choose a JPG, PNG, or WebP image.', 'error');
+        return;
+      }
+      if (file.size > 2 * 1024 * 1024) {
+        e.target.value = '';
+        showToast('Image is too large. Please choose a file under 2 MB.', 'error');
+        return;
+      }
+
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        currentAttachedImageBase64 = event.target.result;
+        document.getElementById('image-preview').src = currentAttachedImageBase64;
+        document.getElementById('image-preview-container').classList.remove('hidden');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function removeImageAttachment() {
+      currentAttachedImageBase64 = null;
+      document.getElementById('input-image').value = '';
+      document.getElementById('image-preview').src = '';
+      document.getElementById('image-preview-container').classList.add('hidden');
+    }
+
+    // TICKET CREATION
+    async function handleTicketSubmit(e) {
+      e.preventDefault();
+      if (!currentUser) return;
+
+      const submitBtn = document.getElementById('submit-report-btn');
+      submitBtn.disabled = true;
+      submitBtn.innerText = 'Submitting...';
+
+      try {
+        const data = await apiRequest('/api/tickets', {
+          method: 'POST',
+          body: {
+            location: document.getElementById('input-location').value.trim(),
+            category: document.getElementById('input-category').value,
+            urgency: document.getElementById('input-urgency').value,
+            description: document.getElementById('input-description').value.trim(),
+            imageData: currentAttachedImageBase64
+          }
+        });
+
+        tickets.unshift(data.ticket);
+        document.getElementById('report-form').reset();
+        removeImageAttachment();
+
+        showToast(`Report ${data.ticket.id} submitted successfully!`, 'success');
+        switchAppTab('user-reports');
+      } catch (err) {
+        showToast(err.message || 'Could not submit report.', 'error');
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.innerText = 'Submit Report';
+      }
+    }
+
+    // RENDER USER TICKETS (SHOWS ASSIGNED TECHNICIAN CLEARLY)
+    function renderUserTickets() {
+      const userTickets = tickets.filter(t => t.reporter_id === currentUser?.id);
+      
+      document.getElementById('u-stat-total').innerText = userTickets.length;
+      document.getElementById('u-stat-pending').innerText = userTickets.filter(t => t.status === 'Pending').length;
+      document.getElementById('u-stat-progress').innerText = userTickets.filter(t => t.status === 'In Progress').length;
+      document.getElementById('u-stat-resolved').innerText = userTickets.filter(t => t.status === 'Resolved').length;
+
+      const container = document.getElementById('user-tickets-list');
+      if (isLoadingTickets && tickets.length === 0) {
+        container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">Loading your reports from Neon database...</div>`;
+        return;
+      }
+
+      const search = document.getElementById('user-search').value.toLowerCase();
+      const statusFilter = document.getElementById('user-filter-status').value;
+
+      const filtered = userTickets.filter(t => {
+        const assignedText = (t.assigned_to || 'Unassigned').toLowerCase();
+        const matchesSearch = t.location.toLowerCase().includes(search) || t.description.toLowerCase().includes(search) || t.id.toLowerCase().includes(search) || assignedText.includes(search);
+        const matchesStatus = statusFilter === 'ALL' || t.status === statusFilter;
+        return matchesSearch && matchesStatus;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">No matching reports yet. Try changing your search or status filter.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(t => {
+        const assignedTo = t.assigned_to || 'Unassigned';
+        const isAssigned = assignedTo !== 'Unassigned';
+        const safeImg = isSafeDataImageUrl(t.image_data) ? t.image_data : '';
+        return `
+        <div class="p-4 hover:bg-slate-50/80 transition flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div class="space-y-1.5 flex-1">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-mono font-bold text-slate-400">${escapeHTML(t.id)}</span>
+              <span class="text-xs font-bold text-slate-800">${escapeHTML(t.location)}</span>
+              ${getUrgencyBadge(t.urgency)}
+            </div>
+            <p class="text-xs text-slate-600">${escapeHTML(t.description)}</p>
+            ${safeImg ? `<div class="mt-2"><img src="${safeImg}" alt="Defect Attachment" class="h-20 w-auto object-cover rounded-lg border border-slate-200"></div>` : ''}
+            <div class="text-[11px] text-slate-400 flex flex-wrap items-center gap-2 pt-0.5">
+              <span>Category: <strong class="text-slate-600">${escapeHTML(t.category)}</strong></span>
+              <span>•</span>
+              <span>Submitted: ${escapeHTML(formatTimestamp(t.created_at))}</span>
+              <span>•</span>
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-semibold ${isAssigned ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500'}">
+                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
+                Assigned Tech: ${escapeHTML(assignedTo)}
+              </span>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end border-t sm:border-0 pt-2 sm:pt-0 border-slate-100">
+            ${getStatusBadge(t.status)}
+          </div>
+        </div>
+      `}).join('');
+    }
+
+    // RENDER ADMIN TICKETS (WITH 3 ASSIGNABLE TECHNICIANS DROPDOWN)
+    function renderAdminTickets() {
+      document.getElementById('a-stat-total').innerText = tickets.length;
+      document.getElementById('a-stat-pending').innerText = tickets.filter(t => t.status === 'Pending').length;
+      document.getElementById('a-stat-progress').innerText = tickets.filter(t => t.status === 'In Progress').length;
+      document.getElementById('a-stat-high').innerText = tickets.filter(t => t.urgency === 'High').length;
+
+      const container = document.getElementById('admin-tickets-list');
+      if (isLoadingTickets && tickets.length === 0) {
+        container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">Loading system reports from Neon database...</div>`;
+        return;
+      }
+
+      const search = document.getElementById('admin-search').value.toLowerCase();
+      const statusFilter = document.getElementById('admin-filter-status').value;
+      const urgencyFilter = document.getElementById('admin-filter-urgency').value;
+      const techFilter = document.getElementById('admin-filter-tech').value;
+
+      const filtered = tickets.filter(t => {
+        const assignedText = (t.assigned_to || 'Unassigned');
+        const matchesSearch = t.location.toLowerCase().includes(search) || t.reporter_name.toLowerCase().includes(search) || t.id.toLowerCase().includes(search) || assignedText.toLowerCase().includes(search);
+        const matchesStatus = statusFilter === 'ALL' || t.status === statusFilter;
+        const matchesUrgency = urgencyFilter === 'ALL' || t.urgency === urgencyFilter;
+        const matchesTech = techFilter === 'ALL' || assignedText === techFilter;
+        return matchesSearch && matchesStatus && matchesUrgency && matchesTech;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">No reports match these filters. Try adjusting your search or filters.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(t => {
+        const currentAssigned = t.assigned_to || 'Unassigned';
+        const isAssigned = currentAssigned !== 'Unassigned';
+        const safeImg = isSafeDataImageUrl(t.image_data) ? t.image_data : '';
+        
+        const staffOptions = ASSIGNABLE_STAFF.map(staff => 
+          `<option value="${escapeHTML(staff)}" ${currentAssigned === staff ? 'selected' : ''}>${escapeHTML(staff)}</option>`
+        ).join('');
+
+        return `
+        <div class="p-4 hover:bg-slate-50/80 transition space-y-3">
+          <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-mono font-bold text-slate-400">${escapeHTML(t.id)}</span>
+              <span class="text-sm font-bold text-slate-900">${escapeHTML(t.location)}</span>
+              ${getUrgencyBadge(t.urgency)}
+              <span class="px-2 py-0.5 text-[10px] font-bold rounded-full ${isAssigned ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">
+                ${isAssigned ? 'Assigned: ' + escapeHTML(currentAssigned) : 'Unassigned'}
+              </span>
+            </div>
+            <div class="text-xs text-slate-500">
+              Reporter: <strong class="text-slate-700">${escapeHTML(t.reporter_name)}</strong> (${escapeHTML(t.reporter_email)}) · ${escapeHTML(formatTimestamp(t.created_at))}
+            </div>
+          </div>
+
+          <p class="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-100">${escapeHTML(t.description)}</p>
+          ${safeImg ? `<div class="mt-2"><img src="${safeImg}" alt="Defect Photo" class="h-28 w-auto object-cover rounded-lg border border-slate-200"></div>` : ''}
+
+          <!-- Admin Interactive Control Bar -->
+          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+            <div class="flex flex-wrap items-center gap-3 text-xs">
+              <div>
+                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Status</label>
+                <select onchange="updateTicketStatus('${escapeHTML(t.id)}', this.value)" class="text-xs border border-slate-300 rounded px-2 py-1 font-semibold focus:outline-none bg-white">
+                  <option value="Pending" ${t.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                  <option value="In Progress" ${t.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
+                  <option value="Resolved" ${t.status === 'Resolved' ? 'selected' : ''}>Resolved</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Urgency</label>
+                <select onchange="updateTicketUrgency('${escapeHTML(t.id)}', this.value)" class="text-xs border border-slate-300 rounded px-2 py-1 focus:outline-none bg-white">
+                  <option value="Low" ${t.urgency === 'Low' ? 'selected' : ''}>Low</option>
+                  <option value="Medium" ${t.urgency === 'Medium' ? 'selected' : ''}>Medium</option>
+                  <option value="High" ${t.urgency === 'High' ? 'selected' : ''}>High</option>
+                </select>
+              </div>
+
+              <div>
+                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Assign Technician (3 Available)</label>
+                <select onchange="updateTicketAssignee('${escapeHTML(t.id)}', this.value)" class="text-xs border border-slate-300 rounded px-2 py-1 font-semibold focus:outline-none bg-white text-slate-800">
+                  <option value="Unassigned" ${currentAssigned === 'Unassigned' ? 'selected' : ''}>-- Unassigned --</option>
+                  ${staffOptions}
+                </select>
+              </div>
+            </div>
+
+            <button onclick="promptDelete('${escapeHTML(t.id)}')" title="Delete Ticket" class="text-xs text-red-600 hover:text-red-700 font-semibold px-2.5 py-1 hover:bg-red-50 rounded transition">
+              Delete Record
+            </button>
+          </div>
+        </div>
+      `}).join('');
+    }
+
+    // ADMIN TICKET UPDATE LOGIC
+    async function updateTicketFields(id, updates, successMessage) {
+      try {
+        const data = await apiRequest(`/api/tickets/${encodeURIComponent(id)}`, {
+          method: 'PATCH',
+          body: updates
+        });
+        tickets = tickets.map(t => (t.id === id ? data.ticket : t));
+        showToast(successMessage, 'info');
+        renderAdminTickets();
+      } catch (err) {
+        showToast(err.message || 'Failed to update report.', 'error');
+        renderAdminTickets();
+      }
+    }
+
+    function updateTicketStatus(id, newStatus) {
+      updateTicketFields(id, { status: newStatus }, `Updated ${id} status to ${newStatus}`);
+    }
+
+    function updateTicketUrgency(id, newUrgency) {
+      updateTicketFields(id, { urgency: newUrgency }, `Updated ${id} urgency to ${newUrgency}`);
+    }
+
+    function updateTicketAssignee(id, name) {
+      updateTicketFields(id, { assigned_to: name || 'Unassigned' }, `Assigned ${id} to ${name || 'Unassigned'}`);
+    }
+
+    // DELETE MODAL LOGIC (ADMIN EXCLUSIVE)
+    function promptDelete(id) {
+      ticketToDeleteId = id;
+      document.getElementById('delete-modal').classList.remove('hidden');
+    }
+
+    function closeDeleteModal() {
+      ticketToDeleteId = null;
+      document.getElementById('delete-modal').classList.add('hidden');
+    }
+
+    async function executeDeleteTicket() {
+      if (!ticketToDeleteId) return;
+
+      const confirmBtn = document.getElementById('confirm-delete-btn');
+      confirmBtn.disabled = true;
+      confirmBtn.innerText = 'Deleting...';
+
+      try {
+        await apiRequest(`/api/tickets/${encodeURIComponent(ticketToDeleteId)}`, {
+          method: 'DELETE'
+        });
+
+        tickets = tickets.filter(t => t.id !== ticketToDeleteId);
+        closeDeleteModal();
+        showToast('Report deleted successfully.', 'info');
+        renderAdminTickets();
+      } catch (err) {
+        showToast(err.message || 'Could not delete report.', 'error');
+      } finally {
+        confirmBtn.disabled = false;
+        confirmBtn.innerText = 'Delete Report';
+      }
+    }
+
+    // BADGE HELPERS
+    function getUrgencyBadge(urgency) {
+      if (urgency === 'High') return `<span class="px-2 py-0.5 text-[10px] font-bold bg-red-100 text-red-700 rounded-full">High Priority</span>`;
+      if (urgency === 'Medium') return `<span class="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-700 rounded-full">Medium Priority</span>`;
+      return `<span class="px-2 py-0.5 text-[10px] font-bold bg-slate-100 text-slate-600 rounded-full">Low Priority</span>`;
+    }
+
+    function getStatusBadge(status) {
+      if (status === 'Resolved') return `<span class="px-2.5 py-1 text-xs font-bold bg-emerald-100 text-emerald-800 rounded-lg">Resolved</span>`;
+      if (status === 'In Progress') return `<span class="px-2.5 py-1 text-xs font-bold bg-blue-100 text-blue-800 rounded-lg">In Progress</span>`;
+      return `<span class="px-2.5 py-1 text-xs font-bold bg-amber-100 text-amber-800 rounded-lg">Pending</span>`;
+    }
+
+    // TOAST NOTIFICATIONS
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      
+      let borderBg = 'bg-slate-900 text-white';
+      if (type === 'success') borderBg = 'bg-emerald-600 text-white';
+      if (type === 'error') borderBg = 'bg-red-600 text-white';
+      
+      toast.className = `${borderBg} px-4 py-3 rounded-xl shadow-xl text-xs font-semibold flex items-center justify-between pointer-events-auto transform transition duration-300 translate-y-2 opacity-0`;
+      toast.innerText = message;
+
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      }, 10);
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0');
+        setTimeout(() => toast.remove(), 300);
+      }, 3000);
+    }
+
+    // INITIALIZATION
+    window.addEventListener('DOMContentLoaded', () => {
+      createPasswordToggles();
+      restoreSession();
+    });
+  </script>
+</body>
+</html>
