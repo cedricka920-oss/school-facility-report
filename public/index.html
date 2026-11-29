@@ -8,18 +8,22 @@
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
   <script>
     tailwind.config = {
       theme: {
         extend: {
           fontFamily: {
             sans: ['Inter', 'sans-serif'],
+            display: ['Plus Jakarta Sans', 'Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
           },
           colors: {
             emerald: {
               50: '#ecfdf5',
               100: '#d1fae5',
+              200: '#a7f3d0',
+              500: '#10b981',
               600: '#059669',
               700: '#047857',
               800: '#065f46',
@@ -32,26 +36,20 @@
     }
   </script>
   <style>
-    ::-webkit-scrollbar {
-      width: 6px;
-      height: 6px;
-    }
-    ::-webkit-scrollbar-track {
-      background: #f1f5f9;
-    }
-    ::-webkit-scrollbar-thumb {
-      background: #cbd5e1;
-      border-radius: 4px;
-    }
-    ::-webkit-scrollbar-thumb:hover {
-      background: #94a3b8;
-    }
-    .modal-backdrop { backdrop-filter: blur(4px); }
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #f1f5f9; }
+    ::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .modal-backdrop { backdrop-filter: blur(8px); }
     :focus-visible { outline: 3px solid #10b981; outline-offset: 2px; }
     button, input, select, textarea { font: inherit; }
     button { min-height: 40px; }
     input, select, textarea { min-height: 44px; }
     textarea { resize: vertical; }
+    .bg-grid-pattern {
+      background-image: radial-gradient(rgba(16, 185, 129, 0.14) 1px, transparent 1px);
+      background-size: 20px 20px;
+    }
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; }
     }
@@ -59,120 +57,187 @@
 </head>
 <body class="h-full flex flex-col font-sans text-slate-800 bg-slate-50 antialiased selection:bg-emerald-500 selection:text-white">
 
-  <!-- TOAST NOTIFICATIONS -->
-  <div id="toast-container" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 max-w-sm w-[calc(100%-2rem)] sm:w-full pointer-events-none"></div>
+  <!-- AMBIENT TOP ACCENT -->
+  <div class="pointer-events-none fixed inset-x-0 top-0 h-72 bg-gradient-to-b from-emerald-500/[0.06] via-teal-500/[0.02] to-transparent -z-10"></div>
 
-  <!-- DELETE CONFIRMATION MODAL (ADMIN ONLY) -->
-  <div id="delete-modal" class="fixed inset-0 bg-slate-900/60 modal-backdrop z-50 flex items-center justify-center p-4 hidden">
-    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100">
-      <div class="w-12 h-12 rounded-full bg-red-100 text-red-600 flex items-center justify-center mb-4">
-        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+  <!-- TOAST NOTIFICATIONS -->
+  <div id="toast-container" role="status" aria-live="polite" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2.5 max-w-sm w-[calc(100%-2rem)] sm:w-full pointer-events-none"></div>
+
+  <!-- IMAGE LIGHTBOX MODAL -->
+  <div id="image-lightbox-modal" onclick="closeImageLightbox(event)" class="fixed inset-0 bg-slate-950/85 modal-backdrop z-[55] flex items-center justify-center p-4 hidden">
+    <div class="relative max-w-3xl w-full bg-slate-900 rounded-2xl overflow-hidden shadow-2xl border border-slate-700/80" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800 text-white">
+        <span id="lightbox-caption" class="text-xs font-semibold text-slate-200 truncate">Defect Photo Evidence</span>
+        <button type="button" onclick="closeImageLightbox()" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-semibold transition min-h-0">Close</button>
       </div>
-      <h3 class="text-lg font-bold text-slate-900">Delete Incident Report?</h3>
-      <p class="text-sm text-slate-500 mt-1">This action cannot be undone. The report will be permanently removed from the Neon database.</p>
-      <div class="mt-6 flex justify-end gap-3">
-        <button onclick="closeDeleteModal()" class="px-4 py-2 text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-lg transition">Cancel</button>
-        <button id="confirm-delete-btn" onclick="executeDeleteTicket()" class="px-4 py-2 text-sm font-medium text-white bg-red-600 hover:bg-red-700 disabled:opacity-60 rounded-lg transition shadow-sm">Delete Report</button>
+      <div class="p-3 bg-slate-950 flex items-center justify-center max-h-[78vh]">
+        <img id="lightbox-img" src="" alt="Full size defect attachment" class="max-h-[72vh] w-auto object-contain rounded-lg">
       </div>
     </div>
   </div>
 
-  <!-- GREEN AUTHENTICATION SCREEN -->
-  <div id="auth-modal" class="fixed inset-0 bg-emerald-950/80 modal-backdrop z-50 flex items-center justify-center p-4 overflow-y-auto">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full overflow-hidden border border-emerald-100 my-auto">
-      
-      <!-- Green Auth Header -->
-      <div class="bg-gradient-to-r from-emerald-800 via-emerald-700 to-teal-800 p-6 text-white text-center relative">
-        <div class="inline-flex items-center justify-center w-12 h-12 rounded-xl bg-white/10 backdrop-blur mb-3">
-          <svg class="w-7 h-7 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+  <!-- DELETE CONFIRMATION MODAL (ADMIN ONLY) -->
+  <div id="delete-modal" class="fixed inset-0 bg-slate-950/65 modal-backdrop z-50 flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-200/80">
+      <div class="flex items-start gap-4">
+        <div class="w-12 h-12 rounded-2xl bg-red-50 border border-red-100 text-red-600 flex items-center justify-center shrink-0">
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
         </div>
-        <div class="text-[11px] uppercase tracking-widest font-semibold text-emerald-200 mb-0.5">Card MRI Development Inc.</div>
-        <h2 class="text-2xl font-bold tracking-tight">School Facility Report</h2>
-        <p class="text-xs text-emerald-100 mt-1 font-medium">Campus Maintenance & Defect Resolution Portal</p>
+        <div>
+          <h3 class="font-display text-lg font-bold text-slate-900">Delete Incident Report?</h3>
+          <p class="text-sm text-slate-500 mt-1 leading-relaxed">This action cannot be undone. The report will be permanently removed from the Neon database.</p>
+        </div>
+      </div>
+      <div class="mt-6 flex justify-end gap-3 pt-4 border-t border-slate-100">
+        <button onclick="closeDeleteModal()" class="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Cancel</button>
+        <button id="confirm-delete-btn" onclick="executeDeleteTicket()" class="px-4 py-2 text-xs font-semibold text-white bg-red-600 hover:bg-red-700 disabled:opacity-60 rounded-xl transition shadow-sm shadow-red-600/20">Delete Report</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- AUTHENTICATION SCREEN -->
+  <div id="auth-modal" class="fixed inset-0 bg-emerald-950/85 bg-grid-pattern modal-backdrop z-50 flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-4xl w-full overflow-hidden border border-emerald-200/40 my-auto grid grid-cols-1 md:grid-cols-5">
+      
+      <!-- Left Showcase Panel -->
+      <div class="md:col-span-2 bg-gradient-to-br from-emerald-900 via-emerald-800 to-teal-900 p-7 sm:p-8 text-white flex flex-col justify-between relative overflow-hidden">
+        <div class="absolute -right-12 -top-12 w-44 h-44 rounded-full bg-emerald-400/10 blur-xl pointer-events-none"></div>
+        <div class="absolute -left-10 -bottom-12 w-44 h-44 rounded-full bg-teal-300/10 blur-xl pointer-events-none"></div>
+
+        <div class="relative">
+          <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-white/10 border border-white/15 backdrop-blur mb-5 shadow-inner">
+            <svg class="w-6 h-6 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+          </div>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-950/60 border border-emerald-500/30 text-[10px] uppercase tracking-widest font-semibold text-emerald-200 mb-3">
+            Card MRI Development Inc.
+          </div>
+          <h2 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">School Facility Report</h2>
+          <p class="text-xs sm:text-sm text-emerald-100/90 mt-2 leading-relaxed">
+            Campus Maintenance &amp; Defect Resolution Portal for students, faculty, and facility engineers.
+          </p>
+        </div>
+
+        <div class="relative hidden md:block space-y-3 mt-8 pt-6 border-t border-white/15">
+          <div class="flex items-start gap-3">
+            <span class="w-6 h-6 rounded-lg bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0 mt-0.5">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+            </span>
+            <div>
+              <div class="text-xs font-semibold text-white">Fast Defect Reporting</div>
+              <div class="text-[11px] text-emerald-100/75">Log room location, urgency, and photo evidence in seconds.</div>
+            </div>
+          </div>
+          <div class="flex items-start gap-3">
+            <span class="w-6 h-6 rounded-lg bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-300 shrink-0 mt-0.5">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0"></path></svg>
+            </span>
+            <div>
+              <div class="text-xs font-semibold text-white">Live Technician Dispatch</div>
+              <div class="text-[11px] text-emerald-100/75">Track assigned technicians and real-time repair progress.</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2 pt-2 text-[11px] text-emerald-200/80">
+            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+            Connected to Neon PostgreSQL
+          </div>
+        </div>
       </div>
 
-      <!-- Auth Tab Selector -->
-      <div class="flex border-b border-slate-200 bg-emerald-50/50">
-        <button id="tab-login-btn" onclick="switchAuthTab('login')" class="flex-1 py-3 text-center text-sm font-semibold text-emerald-700 border-b-2 border-emerald-600 bg-white transition">Sign In</button>
-        <button id="tab-register-btn" onclick="switchAuthTab('register')" class="flex-1 py-3 text-center text-sm font-semibold text-slate-500 border-b-2 border-transparent hover:text-emerald-700 transition">Create Account</button>
-      </div>
-
-      <div class="p-6 sm:p-8">
+      <!-- Right Auth Form Panel -->
+      <div class="md:col-span-3 p-6 sm:p-8 flex flex-col justify-center bg-white">
+        
+        <!-- Segmented Auth Tab Selector -->
+        <div class="flex p-1 rounded-xl bg-slate-100 border border-slate-200/80 mb-6">
+          <button id="tab-login-btn" onclick="switchAuthTab('login')" class="flex-1 py-2 text-center text-xs sm:text-sm font-semibold text-emerald-700 bg-white rounded-lg shadow-sm transition">Sign In</button>
+          <button id="tab-register-btn" onclick="switchAuthTab('register')" class="flex-1 py-2 text-center text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-800 rounded-lg transition">Create Account</button>
+        </div>
 
         <!-- SERVER / DEPLOYMENT WARNING IF OPENED VIA file:// -->
-        <div id="server-warning" class="hidden mb-4 p-3 rounded-lg bg-amber-50 border border-amber-200 text-amber-800 text-xs">
+        <div id="server-warning" class="hidden mb-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
           <div class="font-bold mb-1">Backend Server Required</div>
-          <p>This app connects to Neon PostgreSQL through the Node/Express server. Deploy on Render (or run <code class="font-mono bg-amber-100 px-1 rounded">npm start</code>) and open the <code class="font-mono bg-amber-100 px-1 rounded">https://...</code> or <code class="font-mono bg-amber-100 px-1 rounded">http://localhost:3000</code> URL.</p>
+          <p>Open this portal from your Render URL or <code class="font-mono bg-amber-100 px-1 rounded">http://localhost:3000</code> instead of <code class="font-mono bg-amber-100 px-1 rounded">file://</code>.</p>
         </div>
         
         <!-- LOGIN FORM -->
         <form id="form-login" onsubmit="handleLogin(event)" class="space-y-4">
-          <div id="login-error-msg" class="hidden p-3 rounded-lg bg-red-50 border border-red-200 text-red-600 text-xs font-medium flex items-center gap-2">
+          <div class="mb-2">
+            <h3 class="font-display text-lg font-bold text-slate-900">Welcome back</h3>
+            <p class="text-xs text-slate-500">Sign in with your school email to access your portal.</p>
+          </div>
+
+          <div id="login-error-msg" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs font-medium flex items-center gap-2">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
             <span id="login-error-text">Invalid credentials. Please try again.</span>
           </div>
 
           <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Email Address</label>
-            <input type="email" id="login-email" name="username" autocomplete="username" required placeholder="user@school.edu" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:bg-white focus:outline-none transition">
+            <label for="login-email" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Email Address</label>
+            <div class="relative">
+              <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"></path></svg>
+              <input type="email" id="login-email" name="username" autocomplete="username" required placeholder="user@school.edu" class="w-full pl-10 pr-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:bg-white focus:outline-none transition">
+            </div>
           </div>
 
           <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Password</label>
-            <input type="password" id="login-password" name="password" autocomplete="current-password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:bg-white focus:outline-none transition">
+            <label for="login-password" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Password</label>
+            <input type="password" id="login-password" name="password" autocomplete="current-password" required placeholder="••••••••" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:bg-white focus:outline-none transition">
           </div>
 
-          <button id="login-submit-btn" type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-60 text-white font-semibold text-sm py-2.5 rounded-lg shadow-md hover:shadow transition">
+          <button id="login-submit-btn" type="submit" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.99] disabled:opacity-60 text-white font-semibold text-sm py-3 rounded-xl shadow-md shadow-emerald-600/20 hover:shadow-lg transition">
             Sign In to Portal
           </button>
         </form>
 
         <!-- CREATE ACCOUNT FORM -->
-        <form id="form-register" onsubmit="handleRegister(event)" class="space-y-4 hidden">
-          <div id="register-error-msg" class="hidden p-3 rounded-lg bg-red-50 border border-red-200 text-red-600 text-xs font-medium flex items-center gap-2">
+        <form id="form-register" onsubmit="handleRegister(event)" class="space-y-3.5 hidden">
+          <div class="mb-1">
+            <h3 class="font-display text-lg font-bold text-slate-900">Create your account</h3>
+            <p class="text-xs text-slate-500">Register as a Student/Faculty reporter or Facility Admin.</p>
+          </div>
+
+          <div id="register-error-msg" class="hidden p-3 rounded-xl bg-red-50 border border-red-200 text-red-600 text-xs font-medium flex items-center gap-2">
             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
             <span id="register-error-text">Please complete all required fields.</span>
           </div>
 
           <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Full Name</label>
-            <input type="text" id="reg-fullname" name="name" autocomplete="name" minlength="2" maxlength="80" required placeholder="e.g. Maria Santos" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:bg-white focus:outline-none transition">
+            <label for="reg-fullname" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Full Name</label>
+            <input type="text" id="reg-fullname" name="name" autocomplete="name" minlength="2" maxlength="80" required placeholder="e.g. Maria Santos" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:bg-white focus:outline-none transition">
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Role Type</label>
-              <select id="reg-role" onchange="toggleAdminPasscodeField()" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:bg-white focus:outline-none transition">
+              <label for="reg-role" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Role Type</label>
+              <select id="reg-role" onchange="toggleAdminPasscodeField()" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:bg-white focus:outline-none transition">
                 <option value="Student">Student / Faculty (User)</option>
                 <option value="Admin">Facility Administrator</option>
               </select>
             </div>
             <div>
-              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Email Address</label>
-              <input type="email" id="reg-email" name="email" autocomplete="email" required placeholder="msantos@school.edu" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:bg-white focus:outline-none transition">
+              <label for="reg-email" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Email Address</label>
+              <input type="email" id="reg-email" name="email" autocomplete="email" required placeholder="msantos@school.edu" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:bg-white focus:outline-none transition">
             </div>
           </div>
 
           <!-- ADMIN PASSCODE FIELD -->
-          <div id="admin-code-wrapper" class="hidden">
-            <label class="block text-xs font-semibold uppercase tracking-wider text-purple-700 mb-1">Admin Passcode / Security Key *</label>
-            <input type="password" id="reg-admin-code" placeholder="Enter Admin Security Passcode" class="w-full px-3.5 py-2 text-sm bg-purple-50/50 border border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:bg-white focus:outline-none transition">
-            <span class="text-[10px] text-slate-400 mt-0.5 block">Verified by your Render server (<code class="font-mono">ADMIN_PASSCODE</code>, default: ADMIN2026).</span>
+          <div id="admin-code-wrapper" class="hidden p-3 rounded-xl bg-purple-50/70 border border-purple-200">
+            <label for="reg-admin-code" class="block text-xs font-semibold uppercase tracking-wider text-purple-800 mb-1">Admin Passcode / Security Key *</label>
+            <input type="password" id="reg-admin-code" placeholder="Enter Admin Security Passcode" class="w-full px-3.5 py-2 text-sm bg-white border border-purple-300 rounded-xl focus:ring-2 focus:ring-purple-500/30 focus:border-purple-500 focus:outline-none transition">
+            <span class="text-[11px] text-purple-700/80 mt-1 block">Verified server-side against your Render <code class="font-mono">ADMIN_PASSCODE</code>.</span>
           </div>
 
-          <div class="space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label for="reg-password" class="block text-sm font-semibold text-slate-700 mb-1.5">Password</label>
-              <input type="password" id="reg-password" name="new-password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters" class="w-full px-3.5 py-3 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:bg-white focus:outline-none transition">
-              <p class="mt-1.5 text-xs text-slate-500">Use at least 8 characters.</p>
+              <label for="reg-password" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Password</label>
+              <input type="password" id="reg-password" name="new-password" autocomplete="new-password" minlength="8" required placeholder="Min. 8 chars" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:bg-white focus:outline-none transition">
             </div>
             <div>
-              <label for="reg-confirm-password" class="block text-sm font-semibold text-slate-700 mb-1.5">Confirm password</label>
-              <input type="password" id="reg-confirm-password" name="confirm-password" autocomplete="new-password" minlength="8" required placeholder="Re-enter your password" class="w-full px-3.5 py-3 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:bg-white focus:outline-none transition">
+              <label for="reg-confirm-password" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Confirm Password</label>
+              <input type="password" id="reg-confirm-password" name="confirm-password" autocomplete="new-password" minlength="8" required placeholder="Re-enter password" class="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:bg-white focus:outline-none transition">
             </div>
           </div>
 
-          <button id="register-submit-btn" type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 active:bg-emerald-800 disabled:opacity-60 text-white font-semibold text-sm py-2.5 rounded-lg shadow-md hover:shadow transition mt-2">
+          <button id="register-submit-btn" type="submit" class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 active:scale-[0.99] disabled:opacity-60 text-white font-semibold text-sm py-3 rounded-xl shadow-md shadow-emerald-600/20 hover:shadow-lg transition mt-1">
             Create Account
           </button>
         </form>
@@ -182,48 +247,58 @@
   </div>
 
   <!-- APPLICATION NAVIGATION HEADER -->
-  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40 border-b border-slate-800">
+  <header class="bg-slate-950/95 backdrop-blur-md text-white shadow-lg shadow-slate-950/10 sticky top-0 z-40 border-b border-slate-800/80">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-col sm:flex-row flex-wrap justify-between items-stretch sm:items-center gap-3">
       
       <!-- Brand Logo -->
-      <div class="flex items-center space-x-3 cursor-pointer" onclick="handleLogoClick()">
-        <div class="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center text-white font-bold shadow-inner">
+      <div class="flex items-center space-x-3 cursor-pointer group" onclick="handleLogoClick()">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white font-bold shadow-md shadow-emerald-500/20 group-hover:scale-105 transition">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
         </div>
         <div>
-          <span class="font-bold text-lg tracking-tight text-white block leading-none">School Facility Report</span>
-          <span id="portal-badge" class="text-[10px] text-emerald-400 font-medium tracking-wider uppercase">User Portal</span>
+          <span class="font-display font-bold text-base sm:text-lg tracking-tight text-white block leading-tight">School Facility Report</span>
+          <div class="flex items-center gap-2 mt-0.5">
+            <span id="portal-badge" class="text-[10px] text-emerald-400 font-semibold tracking-wider uppercase">User Portal</span>
+            <span class="text-slate-600 text-[10px]">•</span>
+            <span class="text-[10px] text-slate-400 hidden sm:inline">Card MRI Development Inc.</span>
+          </div>
         </div>
       </div>
 
       <!-- Navigation Links -->
-      <nav class="w-full sm:w-auto flex flex-wrap items-center bg-slate-800 p-1 rounded-xl border border-slate-700/60 text-xs font-semibold">
+      <nav class="w-full sm:w-auto flex flex-wrap items-center bg-slate-900/90 p-1 rounded-xl border border-slate-800 text-xs font-semibold">
         <!-- User Options -->
-        <div id="nav-user-group" class="w-full sm:w-auto flex flex-wrap items-center">
-          <button id="nav-user-reports" onclick="switchAppTab('user-reports')" class="px-3.5 py-1.5 rounded-lg text-white bg-emerald-600 transition shadow-sm">
+        <div id="nav-user-group" class="w-full sm:w-auto flex flex-wrap items-center gap-1">
+          <button id="nav-user-reports" onclick="switchAppTab('user-reports')" class="flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-white bg-emerald-600 transition shadow-sm">
             My Submitted Reports
           </button>
-          <button id="nav-user-submit" onclick="switchAppTab('user-submit')" class="px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition">
+          <button id="nav-user-submit" onclick="switchAppTab('user-submit')" class="flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/70 transition">
             Report New Issue
           </button>
         </div>
 
         <!-- Admin Options -->
-        <div id="nav-admin-group" class="hidden w-full sm:w-auto flex flex-wrap items-center">
-          <button id="nav-admin-dispatch" onclick="switchAppTab('admin-dispatch')" class="px-3.5 py-1.5 rounded-lg text-white bg-emerald-600 transition shadow-sm">
+        <div id="nav-admin-group" class="hidden w-full sm:w-auto flex flex-wrap items-center gap-1">
+          <button id="nav-admin-dispatch" onclick="switchAppTab('admin-dispatch')" class="flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-white bg-emerald-600 transition shadow-sm">
             Admin Dispatch Center
           </button>
         </div>
       </nav>
 
       <!-- User Session Info -->
-      <div class="flex items-center gap-3">
-        <div class="text-right">
-          <div id="header-user-name" class="text-xs font-bold text-slate-200">User Session</div>
-          <span id="header-user-role" class="inline-block text-[10px] font-semibold text-emerald-300 bg-emerald-950 px-2 py-0.5 rounded border border-emerald-800">Student</span>
+      <div class="flex items-center justify-between sm:justify-end gap-3">
+        <div class="flex items-center gap-2.5">
+          <div id="header-user-avatar" class="w-9 h-9 rounded-full bg-emerald-900/80 border border-emerald-700/70 text-emerald-200 flex items-center justify-center text-xs font-bold">
+            US
+          </div>
+          <div class="text-left sm:text-right">
+            <div id="header-user-name" class="text-xs font-bold text-slate-100 leading-tight">User Session</div>
+            <span id="header-user-role" class="inline-block text-[10px] font-semibold text-emerald-300 bg-emerald-950/90 px-2 py-0.5 rounded-md border border-emerald-800/80 mt-0.5">Student</span>
+          </div>
         </div>
-        <button onclick="handleLogout()" title="Log out" class="bg-slate-800 hover:bg-red-600 hover:text-white text-slate-300 p-2 rounded-lg border border-slate-700 transition">
+        <button onclick="handleLogout()" title="Log out" class="bg-slate-900 hover:bg-red-600 hover:border-red-500 hover:text-white text-slate-300 px-3 py-2 rounded-xl border border-slate-700/80 transition flex items-center gap-1.5 text-xs font-semibold">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+          <span class="hidden md:inline">Sign Out</span>
         </button>
       </div>
 
@@ -231,63 +306,89 @@
   </header>
 
   <!-- MAIN APPLICATION CONTENT -->
-  <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 flex-1">
+  <main class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-7 flex-1">
 
     <!-- USER VIEW 1: MY SUBMITTED REPORTS -->
     <section id="screen-user-reports" class="space-y-6">
       
-      <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200/80 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
-        <div>
-          <h1 class="text-xl font-bold text-slate-900">User Dashboard & Reports</h1>
-          <p class="text-xs text-slate-500 mt-0.5">Track the status and see which maintenance technician is assigned to your report.</p>
+      <div class="relative overflow-hidden bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-800 text-white rounded-3xl p-6 sm:p-7 shadow-lg shadow-emerald-950/10 border border-emerald-700/50 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+        <div class="absolute right-0 top-0 h-full w-64 bg-gradient-to-l from-white/5 to-transparent pointer-events-none"></div>
+        <div class="relative">
+          <div class="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-emerald-200 bg-emerald-950/50 border border-emerald-400/20 px-2.5 py-1 rounded-full mb-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            Student &amp; Faculty Portal
+          </div>
+          <h1 class="font-display text-xl sm:text-2xl font-extrabold tracking-tight">User Dashboard &amp; Reports</h1>
+          <p class="text-xs sm:text-sm text-emerald-100/85 mt-1">Track live repair statuses and see which maintenance technician is assigned to your report.</p>
         </div>
-        <button onclick="switchAppTab('user-submit')" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold px-4 py-2.5 rounded-xl shadow-md hover:shadow transition flex items-center gap-2">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+        <button onclick="switchAppTab('user-submit')" class="relative bg-white text-emerald-900 hover:bg-emerald-50 text-xs font-bold px-5 py-3 rounded-xl shadow-md hover:shadow-lg transition flex items-center gap-2 shrink-0">
+          <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
           Report New Defect
         </button>
       </div>
 
       <!-- Live User Metrics -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div class="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm">
-          <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Submitted</div>
-          <div id="u-stat-total" class="text-2xl font-extrabold text-slate-800 mt-1">0</div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Submitted</div>
+            <div id="u-stat-total" class="font-display text-3xl font-extrabold text-slate-900 mt-1">0</div>
+          </div>
+          <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
+          </div>
         </div>
-        <div class="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm">
-          <div class="text-[11px] font-bold text-amber-600 uppercase tracking-wider">Pending / In Review</div>
-          <div id="u-stat-pending" class="text-2xl font-extrabold text-amber-600 mt-1">0</div>
+        <div class="bg-white p-5 rounded-2xl border border-amber-200/60 shadow-sm hover:shadow-md transition flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-bold text-amber-600 uppercase tracking-wider">Pending / Review</div>
+            <div id="u-stat-pending" class="font-display text-3xl font-extrabold text-amber-600 mt-1">0</div>
+          </div>
+          <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          </div>
         </div>
-        <div class="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm">
-          <div class="text-[11px] font-bold text-blue-600 uppercase tracking-wider">In Progress</div>
-          <div id="u-stat-progress" class="text-2xl font-extrabold text-blue-600 mt-1">0</div>
+        <div class="bg-white p-5 rounded-2xl border border-blue-200/60 shadow-sm hover:shadow-md transition flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-bold text-blue-600 uppercase tracking-wider">In Progress</div>
+            <div id="u-stat-progress" class="font-display text-3xl font-extrabold text-blue-600 mt-1">0</div>
+          </div>
+          <div class="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+          </div>
         </div>
-        <div class="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm">
-          <div class="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">Resolved</div>
-          <div id="u-stat-resolved" class="text-2xl font-extrabold text-emerald-600 mt-1">0</div>
+        <div class="bg-white p-5 rounded-2xl border border-emerald-200/70 shadow-sm hover:shadow-md transition flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">Resolved</div>
+            <div id="u-stat-resolved" class="font-display text-3xl font-extrabold text-emerald-600 mt-1">0</div>
+          </div>
+          <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          </div>
         </div>
       </div>
 
       <!-- User Reports Filtered Container -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
-        <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-3">
-          <div class="relative w-full sm:w-72">
-            <input type="text" id="user-search" oninput="renderUserTickets()" aria-label="Search your reports" placeholder="Search by report ID, location, or tech..." class="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-            <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+        <div class="p-4 bg-slate-50/80 border-b border-slate-200/80 flex flex-col sm:flex-row justify-between items-stretch sm:items-center gap-3">
+          <div class="relative w-full sm:w-80">
+            <input type="text" id="user-search" oninput="renderUserTickets()" aria-label="Search your reports" placeholder="Search by report ID, location, or tech..." class="w-full pl-10 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:outline-none transition">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
           </div>
           <div class="flex items-center gap-2 w-full sm:w-auto">
-            <select id="user-filter-status" onchange="renderUserTickets()" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none">
+            <select id="user-filter-status" onchange="renderUserTickets()" class="flex-1 sm:flex-none text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 font-medium text-slate-700 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:outline-none">
               <option value="ALL">All Statuses</option>
               <option value="Pending">Pending</option>
               <option value="In Progress">In Progress</option>
               <option value="Resolved">Resolved</option>
             </select>
-            <button type="button" onclick="refreshTickets(true)" class="text-xs bg-white hover:bg-slate-100 border border-slate-300 rounded-lg px-3 py-1.5 font-semibold text-slate-600 transition">
+            <button type="button" onclick="refreshTickets(true)" class="text-xs bg-white hover:bg-slate-100 border border-slate-200 rounded-xl px-3.5 py-2 font-semibold text-slate-700 transition flex items-center gap-1.5">
+              <svg class="w-3.5 h-3.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
               Refresh
             </button>
           </div>
         </div>
 
-        <div id="user-tickets-list" class="divide-y divide-slate-100 min-h-[180px]">
+        <div id="user-tickets-list" class="divide-y divide-slate-100 min-h-[200px]">
           <!-- Rendered dynamically -->
         </div>
       </div>
@@ -296,23 +397,24 @@
 
     <!-- USER VIEW 2: REPORT NEW DEFECT FORM -->
     <section id="screen-user-submit" class="hidden max-w-2xl mx-auto">
-      <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-6 sm:p-8">
-        <div class="border-b border-slate-100 pb-4 mb-6">
-          <h2 class="text-lg font-bold text-slate-900">Submit New Facility Defect Report</h2>
-          <p class="text-xs text-slate-500 mt-1">Provide clear location, issue descriptions, and photo evidence for quick maintenance processing.</p>
+      <div class="bg-white rounded-3xl shadow-sm border border-slate-200/80 overflow-hidden">
+        <div class="bg-gradient-to-r from-emerald-900 to-teal-800 px-6 sm:px-8 py-5 text-white">
+          <div class="text-[10px] uppercase tracking-widest font-bold text-emerald-300 mb-1">Maintenance Request</div>
+          <h2 class="font-display text-xl font-bold">Submit New Facility Defect Report</h2>
+          <p class="text-xs text-emerald-100/85 mt-1">Provide clear location details and optional photo evidence for faster technician dispatch.</p>
         </div>
 
-        <form id="report-form" onsubmit="handleTicketSubmit(event)" class="space-y-4">
+        <form id="report-form" onsubmit="handleTicketSubmit(event)" class="p-6 sm:p-8 space-y-5">
           
           <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Building & Room Location *</label>
-            <input type="text" id="input-location" maxlength="120" required placeholder="e.g., Science Hall - Room 204" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:bg-white focus:outline-none transition">
+            <label for="input-location" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Building &amp; Room Location *</label>
+            <input type="text" id="input-location" maxlength="120" required placeholder="e.g., Science Hall - Room 204" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:bg-white focus:outline-none transition">
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Issue Category *</label>
-              <select id="input-category" required class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:bg-white focus:outline-none transition">
+              <label for="input-category" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Issue Category *</label>
+              <select id="input-category" required class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:bg-white focus:outline-none transition">
                 <option value="Air Conditioning / HVAC">Air Conditioning / HVAC</option>
                 <option value="Electrical / Lighting">Electrical / Lighting</option>
                 <option value="Plumbing / Water">Plumbing / Water</option>
@@ -322,8 +424,8 @@
               </select>
             </div>
             <div>
-              <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Perceived Urgency *</label>
-              <select id="input-urgency" required class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:bg-white focus:outline-none transition">
+              <label for="input-urgency" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Perceived Urgency *</label>
+              <select id="input-urgency" required class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:bg-white focus:outline-none transition">
                 <option value="Low">Low - Minor inconvenience</option>
                 <option value="Medium" selected>Medium - Normal repair</option>
                 <option value="High">High - Urgent / Safety Hazard</option>
@@ -332,20 +434,28 @@
           </div>
 
           <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Issue Description *</label>
-            <textarea id="input-description" required rows="3" maxlength="1000" placeholder="What happened? Where exactly is it? When did you notice it? (e.g., Water is leaking from the ceiling AC unit near the whiteboard.)" class="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:bg-white focus:outline-none transition"></textarea>
+            <label for="input-description" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Issue Description *</label>
+            <textarea id="input-description" required rows="4" maxlength="1000" placeholder="What happened? Where exactly is it? When did you notice it? (e.g., Water is leaking from the ceiling AC unit near the whiteboard.)" class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:bg-white focus:outline-none transition"></textarea>
           </div>
 
-          <!-- IMAGE ATTACHMENT SECTION -->
+          <!-- IMAGE ATTACHMENT DROPZONE -->
           <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1">Attach Photo Evidence (Optional)</label>
-            <div class="flex items-center gap-3">
-              <input type="file" id="input-image" accept="image/jpeg,image/png,image/webp" onchange="previewImageAttachment(event)" class="text-xs text-slate-500 file:mr-3 file:py-2 file:px-4 file:rounded-lg file:border-0 file:text-xs file:font-semibold file:bg-emerald-50 file:text-emerald-700 hover:file:bg-emerald-100 cursor-pointer">
-            </div>
+            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Attach Photo Evidence (Optional)</label>
+            <label for="input-image" class="flex flex-col items-center justify-center gap-2 p-5 rounded-2xl border-2 border-dashed border-slate-200 hover:border-emerald-400 bg-slate-50/70 hover:bg-emerald-50/40 cursor-pointer transition text-center">
+              <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+              </div>
+              <div class="text-xs font-semibold text-slate-700">Click to choose a photo <span class="text-slate-400 font-normal">(JPG, PNG, WebP · max 2 MB)</span></div>
+              <input type="file" id="input-image" accept="image/jpeg,image/png,image/webp" onchange="previewImageAttachment(event)" class="sr-only">
+            </label>
             <div id="image-preview-container" class="mt-3 hidden">
-              <div class="relative inline-block border border-slate-200 rounded-lg overflow-hidden bg-slate-100 p-1">
-                <img id="image-preview" src="" alt="Attachment Preview" class="h-28 w-auto object-cover rounded">
-                <button type="button" onclick="removeImageAttachment()" class="absolute top-2 right-2 bg-slate-900/80 text-white rounded-full p-1 hover:bg-red-600 transition">
+              <div class="relative inline-flex items-center gap-3 border border-slate-200 rounded-2xl overflow-hidden bg-slate-50 p-2 pr-10 shadow-sm">
+                <img id="image-preview" src="" alt="Attachment Preview" class="h-24 w-24 object-cover rounded-xl">
+                <div class="text-xs">
+                  <div class="font-semibold text-slate-800">Photo attached</div>
+                  <div id="image-preview-meta" class="text-[11px] text-slate-500">Ready to upload</div>
+                </div>
+                <button type="button" onclick="removeImageAttachment()" title="Remove photo" class="absolute top-2 right-2 bg-slate-900/80 text-white rounded-full p-1.5 hover:bg-red-600 transition min-h-0">
                   <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
                 </button>
               </div>
@@ -354,7 +464,7 @@
 
           <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
             <button type="button" onclick="switchAppTab('user-reports')" class="px-5 py-2.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Cancel</button>
-            <button id="submit-report-btn" type="submit" class="px-6 py-2.5 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 rounded-xl shadow-md transition">Submit Report</button>
+            <button id="submit-report-btn" type="submit" class="px-6 py-2.5 text-xs font-semibold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 disabled:opacity-60 rounded-xl shadow-md shadow-emerald-600/20 transition">Submit Report</button>
           </div>
         </form>
       </div>
@@ -363,62 +473,92 @@
     <!-- ADMIN VIEW: DISPATCH CENTER -->
     <section id="screen-admin-dispatch" class="hidden space-y-6">
       
-      <div class="bg-slate-900 text-white rounded-2xl p-6 shadow-sm flex flex-col md:flex-row justify-between items-start md:items-center gap-4 border border-slate-800">
+      <div class="relative overflow-hidden bg-gradient-to-r from-slate-950 via-slate-900 to-emerald-950 text-white rounded-3xl p-6 sm:p-7 shadow-lg border border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
         <div>
-          <div class="inline-block text-[10px] uppercase tracking-widest font-bold text-emerald-400 bg-emerald-950 px-2.5 py-0.5 rounded border border-emerald-800 mb-1">Administrative Control</div>
-          <h1 class="text-xl font-bold">Facility Admin Dispatch Center</h1>
-          <p class="text-xs text-slate-400 mt-0.5">Manage reported defects, inspect photos, update statuses, set urgency, and assign technicians campus-wide.</p>
+          <div class="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-widest font-bold text-emerald-300 bg-emerald-950/90 px-3 py-1 rounded-full border border-emerald-700/60 mb-2">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
+            Administrative Control
+          </div>
+          <h1 class="font-display text-xl sm:text-2xl font-extrabold tracking-tight">Facility Admin Dispatch Center</h1>
+          <p class="text-xs sm:text-sm text-slate-300/90 mt-1">Manage reported defects, inspect photos, update statuses, set urgency, and assign technicians campus-wide.</p>
         </div>
+        <button type="button" onclick="refreshTickets(true)" class="bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-semibold px-4 py-2.5 rounded-xl transition flex items-center gap-2 shrink-0">
+          <svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+          Sync Database
+        </button>
       </div>
 
       <!-- Admin Overview Cards -->
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-4">
-        <div class="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm">
-          <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">All System Reports</div>
-          <div id="a-stat-total" class="text-2xl font-extrabold text-slate-800 mt-1">0</div>
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">All System Reports</div>
+            <div id="a-stat-total" class="font-display text-3xl font-extrabold text-slate-900 mt-1">0</div>
+          </div>
+          <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+          </div>
         </div>
-        <div class="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm">
-          <div class="text-[11px] font-bold text-amber-600 uppercase tracking-wider">Pending Action</div>
-          <div id="a-stat-pending" class="text-2xl font-extrabold text-amber-600 mt-1">0</div>
+        <div class="bg-white p-5 rounded-2xl border border-amber-200/60 shadow-sm hover:shadow-md transition flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-bold text-amber-600 uppercase tracking-wider">Pending Action</div>
+            <div id="a-stat-pending" class="font-display text-3xl font-extrabold text-amber-600 mt-1">0</div>
+          </div>
+          <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+          </div>
         </div>
-        <div class="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm">
-          <div class="text-[11px] font-bold text-blue-600 uppercase tracking-wider">In Progress</div>
-          <div id="a-stat-progress" class="text-2xl font-extrabold text-blue-600 mt-1">0</div>
+        <div class="bg-white p-5 rounded-2xl border border-blue-200/60 shadow-sm hover:shadow-md transition flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-bold text-blue-600 uppercase tracking-wider">In Progress</div>
+            <div id="a-stat-progress" class="font-display text-3xl font-extrabold text-blue-600 mt-1">0</div>
+          </div>
+          <div class="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
+          </div>
         </div>
-        <div class="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm">
-          <div class="text-[11px] font-bold text-red-600 uppercase tracking-wider">High Priority</div>
-          <div id="a-stat-high" class="text-2xl font-extrabold text-red-600 mt-1">0</div>
+        <div class="bg-white p-5 rounded-2xl border border-red-200/60 shadow-sm hover:shadow-md transition flex items-center justify-between">
+          <div>
+            <div class="text-[11px] font-bold text-red-600 uppercase tracking-wider">High Priority</div>
+            <div id="a-stat-high" class="font-display text-3xl font-extrabold text-red-600 mt-1">0</div>
+          </div>
+          <div class="w-11 h-11 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+          </div>
         </div>
       </div>
 
       <!-- Admin Management Console -->
       <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
-        <div class="p-4 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row justify-between items-center gap-3">
-          <div class="relative w-full sm:w-72">
-            <input type="text" id="admin-search" oninput="renderAdminTickets()" aria-label="Search all reports" placeholder="Search by report ID, location, reporter, or tech..." class="w-full pl-9 pr-3 py-1.5 text-xs bg-white border border-slate-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:outline-none">
-            <svg class="w-4 h-4 text-slate-400 absolute left-2.5 top-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+        <div class="p-4 bg-slate-50/80 border-b border-slate-200/80 flex flex-col lg:flex-row justify-between items-stretch lg:items-center gap-3">
+          <div class="relative w-full lg:w-80">
+            <input type="text" id="admin-search" oninput="renderAdminTickets()" aria-label="Search all reports" placeholder="Search by report ID, location, reporter, or tech..." class="w-full pl-10 pr-3 py-2 text-xs bg-white border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:outline-none transition">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
           </div>
-          <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-            <select id="admin-filter-status" onchange="renderAdminTickets()" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none">
+          <div class="flex flex-wrap items-center gap-2 w-full lg:w-auto">
+            <select id="admin-filter-status" onchange="renderAdminTickets()" class="text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 font-medium text-slate-700 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:outline-none">
               <option value="ALL">All Statuses</option>
               <option value="Pending">Pending</option>
               <option value="In Progress">In Progress</option>
               <option value="Resolved">Resolved</option>
             </select>
-            <select id="admin-filter-urgency" onchange="renderAdminTickets()" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none">
+            <select id="admin-filter-urgency" onchange="renderAdminTickets()" class="text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 font-medium text-slate-700 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:outline-none">
               <option value="ALL">All Priorities</option>
               <option value="High">High Urgency</option>
               <option value="Medium">Medium Urgency</option>
               <option value="Low">Low Urgency</option>
             </select>
-            <select id="admin-filter-tech" onchange="renderAdminTickets()" class="text-xs bg-white border border-slate-300 rounded-lg px-2.5 py-1.5 focus:outline-none">
+            <select id="admin-filter-tech" onchange="renderAdminTickets()" class="text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 font-medium text-slate-700 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:outline-none">
               <option value="ALL">All Technicians</option>
               <option value="Unassigned">Unassigned</option>
               <option value="C. Alcantara">C. Alcantara</option>
               <option value="R. Aldemita">R. Aldemita</option>
               <option value="J. Arban">J. Arban</option>
             </select>
-            <button type="button" onclick="refreshTickets(true)" class="text-xs bg-white hover:bg-slate-100 border border-slate-300 rounded-lg px-3 py-1.5 font-semibold text-slate-600 transition">
+            <button type="button" onclick="resetAdminFilters()" class="text-xs bg-white hover:bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-600 transition">
+              Reset
+            </button>
+            <button type="button" onclick="refreshTickets(true)" class="text-xs bg-white hover:bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-700 transition">
               Refresh
             </button>
           </div>
@@ -433,9 +573,14 @@
 
   </main>
 
-  <footer class="w-full border-t border-slate-200 bg-white py-4 px-4 text-center">
-    <p class="text-xs text-slate-500">School Facility Report Portal · Keep your report details and reference number for follow-up.</p>
-    <p class="mt-1 text-[11px] text-emerald-700">Connected to Neon PostgreSQL via Render API.</p>
+  <footer class="w-full border-t border-slate-200/80 bg-white/80 backdrop-blur py-4 px-4 text-center">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <p>School Facility Report Portal · Card MRI Development Inc.</p>
+      <p class="inline-flex items-center gap-1.5 text-[11px] font-medium text-emerald-700">
+        <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+        Connected to Neon PostgreSQL via Render API
+      </p>
+    </div>
   </footer>
 
   <script>
@@ -515,6 +660,13 @@
       return date.toLocaleString('en-US', { dateStyle: 'short', timeStyle: 'short' });
     }
 
+    function getInitials(name) {
+      const parts = String(name || 'U').trim().split(/\s+/).filter(Boolean);
+      if (parts.length === 0) return 'U';
+      if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+
     function createPasswordToggles() {
       ['login-password', 'reg-password', 'reg-confirm-password', 'reg-admin-code'].forEach(id => {
         const input = document.getElementById(id);
@@ -524,10 +676,10 @@
         wrapper.className = 'relative';
         input.parentNode.insertBefore(wrapper, input);
         wrapper.appendChild(input);
-        input.classList.add('pr-20');
+        input.classList.add('pr-16');
         const toggle = document.createElement('button');
         toggle.type = 'button';
-        toggle.className = 'absolute right-2 top-1/2 -translate-y-1/2 px-2 text-xs font-semibold text-emerald-700 hover:text-emerald-900';
+        toggle.className = 'absolute right-2.5 top-1/2 -translate-y-1/2 px-2 py-1 rounded-md text-xs font-semibold text-emerald-700 hover:bg-emerald-50 hover:text-emerald-900 min-h-0 transition';
         toggle.textContent = 'Show';
         toggle.setAttribute('aria-label', 'Show password');
         toggle.addEventListener('click', () => {
@@ -538,6 +690,19 @@
         });
         wrapper.appendChild(toggle);
       });
+    }
+
+    // IMAGE LIGHTBOX
+    function openImageLightbox(src, caption) {
+      if (!isSafeDataImageUrl(src)) return;
+      document.getElementById('lightbox-img').src = src;
+      document.getElementById('lightbox-caption').innerText = caption || 'Defect Photo Evidence';
+      document.getElementById('image-lightbox-modal').classList.remove('hidden');
+    }
+
+    function closeImageLightbox() {
+      document.getElementById('image-lightbox-modal').classList.add('hidden');
+      document.getElementById('lightbox-img').src = '';
     }
 
     // AUTH TAB SWITCHING
@@ -553,13 +718,13 @@
       if (tab === 'login') {
         loginForm.classList.remove('hidden');
         registerForm.classList.add('hidden');
-        tabLoginBtn.className = "flex-1 py-3 text-center text-sm font-semibold text-emerald-700 border-b-2 border-emerald-600 bg-white transition";
-        tabRegisterBtn.className = "flex-1 py-3 text-center text-sm font-semibold text-slate-500 border-b-2 border-transparent hover:text-emerald-700 transition";
+        tabLoginBtn.className = "flex-1 py-2 text-center text-xs sm:text-sm font-semibold text-emerald-700 bg-white rounded-lg shadow-sm transition";
+        tabRegisterBtn.className = "flex-1 py-2 text-center text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-800 rounded-lg transition";
       } else {
         loginForm.classList.add('hidden');
         registerForm.classList.remove('hidden');
-        tabRegisterBtn.className = "flex-1 py-3 text-center text-sm font-semibold text-emerald-700 border-b-2 border-emerald-600 bg-white transition";
-        tabLoginBtn.className = "flex-1 py-3 text-center text-sm font-semibold text-slate-500 border-b-2 border-transparent hover:text-emerald-700 transition";
+        tabRegisterBtn.className = "flex-1 py-2 text-center text-xs sm:text-sm font-semibold text-emerald-700 bg-white rounded-lg shadow-sm transition";
+        tabLoginBtn.className = "flex-1 py-2 text-center text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-800 rounded-lg transition";
       }
     }
 
@@ -754,22 +919,26 @@
     function setupPortalForUser() {
       document.getElementById('header-user-name').innerText = currentUser.name;
       document.getElementById('header-user-role').innerText = currentUser.role;
+      document.getElementById('header-user-avatar').innerText = getInitials(currentUser.name);
 
       const userNavGroup = document.getElementById('nav-user-group');
       const adminNavGroup = document.getElementById('nav-admin-group');
       const portalBadge = document.getElementById('portal-badge');
+      const roleBadge = document.getElementById('header-user-role');
 
       if (currentUser.role === 'Admin') {
         userNavGroup.classList.add('hidden');
         adminNavGroup.classList.remove('hidden');
         portalBadge.innerText = 'Admin Portal';
-        portalBadge.className = 'text-[10px] text-purple-400 font-medium tracking-wider uppercase';
+        portalBadge.className = 'text-[10px] text-purple-300 font-semibold tracking-wider uppercase';
+        roleBadge.className = 'inline-block text-[10px] font-semibold text-purple-200 bg-purple-950/90 px-2 py-0.5 rounded-md border border-purple-700/80 mt-0.5';
         switchAppTab('admin-dispatch');
       } else {
         adminNavGroup.classList.add('hidden');
         userNavGroup.classList.remove('hidden');
         portalBadge.innerText = 'User Portal';
-        portalBadge.className = 'text-[10px] text-emerald-400 font-medium tracking-wider uppercase';
+        portalBadge.className = 'text-[10px] text-emerald-400 font-semibold tracking-wider uppercase';
+        roleBadge.className = 'inline-block text-[10px] font-semibold text-emerald-300 bg-emerald-950/90 px-2 py-0.5 rounded-md border border-emerald-800/80 mt-0.5';
         switchAppTab('user-reports');
       }
     }
@@ -793,22 +962,30 @@
       const navUserSubmit = document.getElementById('nav-user-submit');
       const navAdminDispatch = document.getElementById('nav-admin-dispatch');
 
-      navUserReports.className = "px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition";
-      navUserSubmit.className = "px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition";
-      navAdminDispatch.className = "px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white transition";
+      navUserReports.className = "flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/70 transition";
+      navUserSubmit.className = "flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/70 transition";
+      navAdminDispatch.className = "flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/70 transition";
 
       if (tab === 'user-reports') {
         document.getElementById('screen-user-reports').classList.remove('hidden');
-        navUserReports.className = "px-3.5 py-1.5 rounded-lg text-white bg-emerald-600 transition shadow-sm";
+        navUserReports.className = "flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-white bg-emerald-600 transition shadow-sm";
         renderUserTickets();
       } else if (tab === 'user-submit') {
         document.getElementById('screen-user-submit').classList.remove('hidden');
-        navUserSubmit.className = "px-3.5 py-1.5 rounded-lg text-white bg-emerald-600 transition shadow-sm";
+        navUserSubmit.className = "flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-white bg-emerald-600 transition shadow-sm";
       } else if (tab === 'admin-dispatch') {
         document.getElementById('screen-admin-dispatch').classList.remove('hidden');
-        navAdminDispatch.className = "px-3.5 py-1.5 rounded-lg text-white bg-emerald-600 transition shadow-sm";
+        navAdminDispatch.className = "flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-white bg-emerald-600 transition shadow-sm";
         renderAdminTickets();
       }
+    }
+
+    function resetAdminFilters() {
+      document.getElementById('admin-search').value = '';
+      document.getElementById('admin-filter-status').value = 'ALL';
+      document.getElementById('admin-filter-urgency').value = 'ALL';
+      document.getElementById('admin-filter-tech').value = 'ALL';
+      renderAdminTickets();
     }
 
     // IMAGE ATTACHMENT PREVIEW HANDLERS
@@ -832,6 +1009,8 @@
       reader.onload = function(event) {
         currentAttachedImageBase64 = event.target.result;
         document.getElementById('image-preview').src = currentAttachedImageBase64;
+        const sizeKb = Math.max(1, Math.round(file.size / 1024));
+        document.getElementById('image-preview-meta').innerText = `${file.name} (${sizeKb} KB)`;
         document.getElementById('image-preview-container').classList.remove('hidden');
       };
       reader.readAsDataURL(file);
@@ -879,7 +1058,7 @@
       }
     }
 
-    // RENDER USER TICKETS (SHOWS ASSIGNED TECHNICIAN CLEARLY)
+    // RENDER USER TICKETS
     function renderUserTickets() {
       const userTickets = tickets.filter(t => t.reporter_id === currentUser?.id);
       
@@ -890,7 +1069,7 @@
 
       const container = document.getElementById('user-tickets-list');
       if (isLoadingTickets && tickets.length === 0) {
-        container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">Loading your reports from Neon database...</div>`;
+        container.innerHTML = `<div class="p-10 text-center text-xs text-slate-400">Loading your reports from Neon database...</div>`;
         return;
       }
 
@@ -905,7 +1084,15 @@
       });
 
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">No matching reports yet. Try changing your search or status filter.</div>`;
+        container.innerHTML = `
+          <div class="p-12 text-center space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+            </div>
+            <div class="text-sm font-semibold text-slate-700">No matching reports found</div>
+            <p class="text-xs text-slate-400 max-w-xs mx-auto">Submit a new defect report or clear your search/status filters.</p>
+          </div>
+        `;
         return;
       }
 
@@ -914,34 +1101,41 @@
         const isAssigned = assignedTo !== 'Unassigned';
         const safeImg = isSafeDataImageUrl(t.image_data) ? t.image_data : '';
         return `
-        <div class="p-4 hover:bg-slate-50/80 transition flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-          <div class="space-y-1.5 flex-1">
+        <div class="p-5 hover:bg-slate-50/90 transition flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div class="space-y-2 flex-1 min-w-0">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="text-xs font-mono font-bold text-slate-400">${escapeHTML(t.id)}</span>
-              <span class="text-xs font-bold text-slate-800">${escapeHTML(t.location)}</span>
+              <span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200/80 text-[11px] font-mono font-semibold text-slate-600">${escapeHTML(t.id)}</span>
+              <span class="text-sm font-bold text-slate-900">${escapeHTML(t.location)}</span>
               ${getUrgencyBadge(t.urgency)}
             </div>
-            <p class="text-xs text-slate-600">${escapeHTML(t.description)}</p>
-            ${safeImg ? `<div class="mt-2"><img src="${safeImg}" alt="Defect Attachment" class="h-20 w-auto object-cover rounded-lg border border-slate-200"></div>` : ''}
-            <div class="text-[11px] text-slate-400 flex flex-wrap items-center gap-2 pt-0.5">
-              <span>Category: <strong class="text-slate-600">${escapeHTML(t.category)}</strong></span>
-              <span>•</span>
-              <span>Submitted: ${escapeHTML(formatTimestamp(t.created_at))}</span>
-              <span>•</span>
-              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-semibold ${isAssigned ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500'}">
-                <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"></path></svg>
-                Assigned Tech: ${escapeHTML(assignedTo)}
+            <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed">${escapeHTML(t.description)}</p>
+            ${safeImg ? `
+              <div class="pt-1">
+                <button type="button" onclick="openImageLightbox('${safeImg}', '${escapeHTML(t.id)} · ${escapeHTML(t.location)}')" class="group relative inline-block rounded-xl overflow-hidden border border-slate-200 hover:border-emerald-400 transition min-h-0">
+                  <img src="${safeImg}" alt="Defect Attachment" class="h-20 w-28 object-cover group-hover:scale-105 transition">
+                  <span class="absolute bottom-1 right-1 bg-slate-900/75 text-white text-[10px] px-1.5 py-0.5 rounded">View</span>
+                </button>
+              </div>
+            ` : ''}
+            <div class="text-[11px] text-slate-500 flex flex-wrap items-center gap-2 pt-0.5">
+              <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium">${escapeHTML(t.category)}</span>
+              <span class="text-slate-300">•</span>
+              <span>Submitted ${escapeHTML(formatTimestamp(t.created_at))}</span>
+              <span class="text-slate-300">•</span>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-semibold ${isAssigned ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200/70'}">
+                <span class="w-1.5 h-1.5 rounded-full ${isAssigned ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
+                Tech: ${escapeHTML(assignedTo)}
               </span>
             </div>
           </div>
-          <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end border-t sm:border-0 pt-2 sm:pt-0 border-slate-100">
+          <div class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end border-t sm:border-0 pt-3 sm:pt-0 border-slate-100 shrink-0">
             ${getStatusBadge(t.status)}
           </div>
         </div>
       `}).join('');
     }
 
-    // RENDER ADMIN TICKETS (WITH 3 ASSIGNABLE TECHNICIANS DROPDOWN)
+    // RENDER ADMIN TICKETS
     function renderAdminTickets() {
       document.getElementById('a-stat-total').innerText = tickets.length;
       document.getElementById('a-stat-pending').innerText = tickets.filter(t => t.status === 'Pending').length;
@@ -950,7 +1144,7 @@
 
       const container = document.getElementById('admin-tickets-list');
       if (isLoadingTickets && tickets.length === 0) {
-        container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">Loading system reports from Neon database...</div>`;
+        container.innerHTML = `<div class="p-10 text-center text-xs text-slate-400">Loading system reports from Neon database...</div>`;
         return;
       }
 
@@ -969,7 +1163,15 @@
       });
 
       if (filtered.length === 0) {
-        container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">No reports match these filters. Try adjusting your search or filters.</div>`;
+        container.innerHTML = `
+          <div class="p-12 text-center space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-slate-100 text-slate-400 flex items-center justify-center mx-auto">
+              <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"></path></svg>
+            </div>
+            <div class="text-sm font-semibold text-slate-700">No reports match these filters</div>
+            <p class="text-xs text-slate-400">Try adjusting your search query or clicking Reset.</p>
+          </div>
+        `;
         return;
       }
 
@@ -983,30 +1185,42 @@
         ).join('');
 
         return `
-        <div class="p-4 hover:bg-slate-50/80 transition space-y-3">
-          <div class="flex flex-col sm:flex-row justify-between sm:items-center gap-2">
+        <div class="p-5 hover:bg-slate-50/80 transition space-y-3.5">
+          <div class="flex flex-col md:flex-row justify-between md:items-center gap-2">
             <div class="flex flex-wrap items-center gap-2">
-              <span class="text-xs font-mono font-bold text-slate-400">${escapeHTML(t.id)}</span>
+              <span class="px-2 py-0.5 rounded-md bg-slate-100 border border-slate-200/80 text-[11px] font-mono font-semibold text-slate-600">${escapeHTML(t.id)}</span>
               <span class="text-sm font-bold text-slate-900">${escapeHTML(t.location)}</span>
               ${getUrgencyBadge(t.urgency)}
-              <span class="px-2 py-0.5 text-[10px] font-bold rounded-full ${isAssigned ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">
+              ${getStatusBadge(t.status)}
+              <span class="px-2.5 py-0.5 text-[11px] font-semibold rounded-full ${isAssigned ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200'}">
                 ${isAssigned ? 'Assigned: ' + escapeHTML(currentAssigned) : 'Unassigned'}
               </span>
             </div>
-            <div class="text-xs text-slate-500">
-              Reporter: <strong class="text-slate-700">${escapeHTML(t.reporter_name)}</strong> (${escapeHTML(t.reporter_email)}) · ${escapeHTML(formatTimestamp(t.created_at))}
+            <div class="text-xs text-slate-500 flex flex-wrap items-center gap-1.5">
+              <span>Reporter:</span>
+              <strong class="text-slate-800">${escapeHTML(t.reporter_name)}</strong>
+              <span class="text-slate-400">(${escapeHTML(t.reporter_email)})</span>
+              <span class="text-slate-300">·</span>
+              <span>${escapeHTML(formatTimestamp(t.created_at))}</span>
             </div>
           </div>
 
-          <p class="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg border border-slate-100">${escapeHTML(t.description)}</p>
-          ${safeImg ? `<div class="mt-2"><img src="${safeImg}" alt="Defect Photo" class="h-28 w-auto object-cover rounded-lg border border-slate-200"></div>` : ''}
+          <div class="flex flex-col sm:flex-row gap-3 items-start">
+            <p class="flex-1 text-xs sm:text-[13px] text-slate-700 bg-slate-50/90 p-3.5 rounded-xl border border-slate-200/70 leading-relaxed w-full">${escapeHTML(t.description)}</p>
+            ${safeImg ? `
+              <button type="button" onclick="openImageLightbox('${safeImg}', '${escapeHTML(t.id)} · ${escapeHTML(t.location)}')" class="group relative shrink-0 rounded-xl overflow-hidden border border-slate-200 hover:border-emerald-400 transition min-h-0">
+                <img src="${safeImg}" alt="Defect Photo" class="h-24 w-32 object-cover group-hover:scale-105 transition">
+                <span class="absolute bottom-1.5 right-1.5 bg-slate-900/75 text-white text-[10px] px-1.5 py-0.5 rounded">Inspect</span>
+              </button>
+            ` : ''}
+          </div>
 
           <!-- Admin Interactive Control Bar -->
-          <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div class="flex flex-wrap items-end justify-between gap-3 pt-1">
             <div class="flex flex-wrap items-center gap-3 text-xs">
               <div>
-                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Status</label>
-                <select onchange="updateTicketStatus('${escapeHTML(t.id)}', this.value)" class="text-xs border border-slate-300 rounded px-2 py-1 font-semibold focus:outline-none bg-white">
+                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Status</label>
+                <select onchange="updateTicketStatus('${escapeHTML(t.id)}', this.value)" class="text-xs border border-slate-200 rounded-xl px-3 py-1.5 font-semibold text-slate-800 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:outline-none bg-white min-h-[38px]">
                   <option value="Pending" ${t.status === 'Pending' ? 'selected' : ''}>Pending</option>
                   <option value="In Progress" ${t.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
                   <option value="Resolved" ${t.status === 'Resolved' ? 'selected' : ''}>Resolved</option>
@@ -1014,8 +1228,8 @@
               </div>
 
               <div>
-                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Urgency</label>
-                <select onchange="updateTicketUrgency('${escapeHTML(t.id)}', this.value)" class="text-xs border border-slate-300 rounded px-2 py-1 focus:outline-none bg-white">
+                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Urgency</label>
+                <select onchange="updateTicketUrgency('${escapeHTML(t.id)}', this.value)" class="text-xs border border-slate-200 rounded-xl px-3 py-1.5 font-medium text-slate-700 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:outline-none bg-white min-h-[38px]">
                   <option value="Low" ${t.urgency === 'Low' ? 'selected' : ''}>Low</option>
                   <option value="Medium" ${t.urgency === 'Medium' ? 'selected' : ''}>Medium</option>
                   <option value="High" ${t.urgency === 'High' ? 'selected' : ''}>High</option>
@@ -1023,15 +1237,16 @@
               </div>
 
               <div>
-                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block">Assign Technician (3 Available)</label>
-                <select onchange="updateTicketAssignee('${escapeHTML(t.id)}', this.value)" class="text-xs border border-slate-300 rounded px-2 py-1 font-semibold focus:outline-none bg-white text-slate-800">
+                <label class="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">Assign Technician</label>
+                <select onchange="updateTicketAssignee('${escapeHTML(t.id)}', this.value)" class="text-xs border border-slate-200 rounded-xl px-3 py-1.5 font-semibold focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:outline-none bg-white text-slate-800 min-h-[38px]">
                   <option value="Unassigned" ${currentAssigned === 'Unassigned' ? 'selected' : ''}>-- Unassigned --</option>
                   ${staffOptions}
                 </select>
               </div>
             </div>
 
-            <button onclick="promptDelete('${escapeHTML(t.id)}')" title="Delete Ticket" class="text-xs text-red-600 hover:text-red-700 font-semibold px-2.5 py-1 hover:bg-red-50 rounded transition">
+            <button onclick="promptDelete('${escapeHTML(t.id)}')" title="Delete Ticket" class="text-xs text-red-600 hover:text-white hover:bg-red-600 border border-red-200 hover:border-red-600 font-semibold px-3 py-1.5 rounded-xl transition flex items-center gap-1.5 min-h-[38px]">
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
               Delete Record
             </button>
           </div>
@@ -1067,7 +1282,7 @@
       updateTicketFields(id, { assigned_to: name || 'Unassigned' }, `Assigned ${id} to ${name || 'Unassigned'}`);
     }
 
-    // DELETE MODAL LOGIC (ADMIN EXCLUSIVE)
+    // DELETE MODAL LOGIC
     function promptDelete(id) {
       ticketToDeleteId = id;
       document.getElementById('delete-modal').classList.remove('hidden');
@@ -1104,15 +1319,15 @@
 
     // BADGE HELPERS
     function getUrgencyBadge(urgency) {
-      if (urgency === 'High') return `<span class="px-2 py-0.5 text-[10px] font-bold bg-red-100 text-red-700 rounded-full">High Priority</span>`;
-      if (urgency === 'Medium') return `<span class="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-700 rounded-full">Medium Priority</span>`;
-      return `<span class="px-2 py-0.5 text-[10px] font-bold bg-slate-100 text-slate-600 rounded-full">Low Priority</span>`;
+      if (urgency === 'High') return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 text-[11px] font-bold bg-red-50 text-red-700 border border-red-200/80 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-red-500"></span>High Priority</span>`;
+      if (urgency === 'Medium') return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 text-[11px] font-bold bg-amber-50 text-amber-700 border border-amber-200/80 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span>Medium Priority</span>`;
+      return `<span class="inline-flex items-center gap-1 px-2.5 py-0.5 text-[11px] font-bold bg-slate-100 text-slate-600 border border-slate-200 rounded-full"><span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>Low Priority</span>`;
     }
 
     function getStatusBadge(status) {
-      if (status === 'Resolved') return `<span class="px-2.5 py-1 text-xs font-bold bg-emerald-100 text-emerald-800 rounded-lg">Resolved</span>`;
-      if (status === 'In Progress') return `<span class="px-2.5 py-1 text-xs font-bold bg-blue-100 text-blue-800 rounded-lg">In Progress</span>`;
-      return `<span class="px-2.5 py-1 text-xs font-bold bg-amber-100 text-amber-800 rounded-lg">Pending</span>`;
+      if (status === 'Resolved') return `<span class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 rounded-xl"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Resolved</span>`;
+      if (status === 'In Progress') return `<span class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold bg-blue-50 text-blue-800 border border-blue-200 rounded-xl"><span class="w-2 h-2 rounded-full bg-blue-500"></span>In Progress</span>`;
+      return `<span class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 rounded-xl"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Pending</span>`;
     }
 
     // TOAST NOTIFICATIONS
@@ -1120,9 +1335,9 @@
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
       
-      let borderBg = 'bg-slate-900 text-white';
-      if (type === 'success') borderBg = 'bg-emerald-600 text-white';
-      if (type === 'error') borderBg = 'bg-red-600 text-white';
+      let borderBg = 'bg-slate-900 text-white border border-slate-700';
+      if (type === 'success') borderBg = 'bg-emerald-600 text-white border border-emerald-500';
+      if (type === 'error') borderBg = 'bg-red-600 text-white border border-red-500';
       
       toast.className = `${borderBg} px-4 py-3 rounded-xl shadow-xl text-xs font-semibold flex items-center justify-between pointer-events-auto transform transition duration-300 translate-y-2 opacity-0`;
       toast.innerText = message;
