@@ -1,0 +1,15 @@
+services:
+  - type: web
+    name: school-facility-report
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_PASSCODE
+        value: ADMIN2026
