@@ -1296,7 +1296,7 @@
                 <select onchange="updateTicketStatus('${escapeHTML(t.id)}', this.value)" class="text-xs border border-slate-200 rounded-xl px-3 py-1.5 font-semibold text-slate-800 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:outline-none bg-white min-h-[38px]">
                   <option value="Pending" ${t.status === 'Pending' ? 'selected' : ''}>Pending</option>
                   <option value="In Progress" ${t.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
-                  <option value="Resolved" ${t.status === 'Resolved' ? 'selected' : ''}>Resolved</option>
+                  <option value="Resolved" ${t.status === 'Resolved' ? 'selected' : ''}>Resolved (Auto-Delete)</option>
                 </select>
               </div>
 
@@ -1334,8 +1334,13 @@
           method: 'PATCH',
           body: updates
         });
-        tickets = tickets.map(t => (t.id === id ? data.ticket : t));
-        showToast(successMessage, 'info');
+        if (data.deleted) {
+          tickets = tickets.filter(t => t.id !== id);
+          showToast(`Report ${id} resolved and auto-deleted from database.`, 'success');
+        } else {
+          tickets = tickets.map(t => (t.id === id ? data.ticket : t));
+          showToast(successMessage, 'info');
+        }
         renderAdminTickets();
       } catch (err) {
         showToast(err.message || 'Failed to update report.', 'error');
