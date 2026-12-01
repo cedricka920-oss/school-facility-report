@@ -323,6 +323,15 @@ app.patch('/api/tickets/:id', requireAuth, requireAdmin, async (req, res) => {
       nextStatus = status;
     }
 
+    if (nextStatus === 'Resolved') {
+      await pool.query('DELETE FROM tickets WHERE id = $1', [ticketId]);
+      return res.json({
+        deleted: true,
+        id: ticketId,
+        ticket: { ...existing, status: 'Resolved', urgency: nextUrgency, assigned_to: nextAssigned }
+      });
+    }
+
     const { rows } = await pool.query(
       `UPDATE tickets
        SET status = $1, urgency = $2, assigned_to = $3, updated_at = NOW()
@@ -331,7 +340,7 @@ app.patch('/api/tickets/:id', requireAuth, requireAdmin, async (req, res) => {
       [nextStatus, nextUrgency, nextAssigned, ticketId]
     );
 
-    return res.json({ ticket: rows[0] });
+    return res.json({ deleted: false, ticket: rows[0] });
   } catch (err) {
     console.error('Update ticket error:', err);
     return res.status(500).json({ error: 'Failed to update report.' });
