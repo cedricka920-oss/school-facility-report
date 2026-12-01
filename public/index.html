@@ -620,14 +620,14 @@
     let autoRefreshTimer = null;
 
     function getAuthToken() {
-      return localStorage.getItem(TOKEN_STORAGE_KEY);
+      return sessionStorage.getItem(TOKEN_STORAGE_KEY);
     }
 
     function setAuthToken(token) {
       if (token) {
-        localStorage.setItem(TOKEN_STORAGE_KEY, token);
+        sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
       } else {
-        localStorage.removeItem(TOKEN_STORAGE_KEY);
+        sessionStorage.removeItem(TOKEN_STORAGE_KEY);
       }
     }
 
