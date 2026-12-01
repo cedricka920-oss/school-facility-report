@@ -296,12 +296,15 @@
 
           <!-- Notifications Dropdown Panel -->
           <div id="notif-panel" class="hidden absolute right-0 mt-2 w-80 sm:w-96 bg-white text-slate-800 rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-50">
-            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between gap-2">
               <div class="flex items-center gap-2">
                 <span class="text-xs font-bold text-slate-900">Notifications</span>
                 <span id="notif-panel-count" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">0 unread</span>
               </div>
-              <button type="button" onclick="markAllNotificationsRead()" class="text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 transition min-h-0">Mark all read</button>
+              <div class="flex items-center gap-2">
+                <button type="button" id="enable-desktop-notif-btn" onclick="requestDesktopNotificationPermission()" class="hidden text-[11px] font-semibold text-slate-600 hover:text-emerald-700 transition min-h-0">Desktop Alerts</button>
+                <button type="button" onclick="markAllNotificationsRead()" class="text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 transition min-h-0">Mark all read</button>
+              </div>
             </div>
             <div id="notif-list" class="max-h-80 overflow-y-auto divide-y divide-slate-100">
               <div class="p-6 text-center text-xs text-slate-400">No notifications yet.</div>
@@ -347,6 +350,20 @@
           <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
           Report New Defect
         </button>
+      </div>
+
+      <!-- Live Unread Notification Banner (User) -->
+      <div id="user-notif-banner" class="hidden rounded-2xl bg-emerald-50 border border-emerald-200 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+        <div class="flex items-start sm:items-center gap-3">
+          <span class="w-8 h-8 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+          </span>
+          <div>
+            <div id="user-notif-banner-title" class="text-xs font-bold text-emerald-950">New Update</div>
+            <p id="user-notif-banner-msg" class="text-xs text-emerald-800 mt-0.5"></p>
+          </div>
+        </div>
+        <button type="button" onclick="markAllNotificationsRead()" class="self-end sm:self-auto px-3 py-1.5 rounded-lg bg-white hover:bg-emerald-100 border border-emerald-200 text-[11px] font-bold text-emerald-800 transition shrink-0 min-h-0">Mark as Read</button>
       </div>
 
       <!-- Live User Metrics (Clickable Filters) -->
@@ -509,6 +526,20 @@
           <svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
           Sync Database
         </button>
+      </div>
+
+      <!-- Live Unread Notification Banner (Admin) -->
+      <div id="admin-notif-banner" class="hidden rounded-2xl bg-amber-50 border border-amber-200 px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-sm">
+        <div class="flex items-start sm:items-center gap-3">
+          <span class="w-8 h-8 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+          </span>
+          <div>
+            <div id="admin-notif-banner-title" class="text-xs font-bold text-amber-950">New Report Alert</div>
+            <p id="admin-notif-banner-msg" class="text-xs text-amber-800 mt-0.5"></p>
+          </div>
+        </div>
+        <button type="button" onclick="markAllNotificationsRead()" class="self-end sm:self-auto px-3 py-1.5 rounded-lg bg-white hover:bg-amber-100 border border-amber-200 text-[11px] font-bold text-amber-900 transition shrink-0 min-h-0">Mark as Read</button>
       </div>
 
       <!-- Admin Overview Cards (Clickable Filters) -->
@@ -799,17 +830,46 @@
     function startAutoRefresh() {
       stopAutoRefresh();
       autoRefreshTimer = setInterval(() => {
-        if (currentUser && !document.hidden) {
+        if (currentUser) {
           refreshTickets(false);
           refreshNotifications(true);
         }
-      }, 10000);
+      }, 5000);
     }
 
     function stopAutoRefresh() {
       if (autoRefreshTimer) {
         clearInterval(autoRefreshTimer);
         autoRefreshTimer = null;
+      }
+    }
+
+    function updateDesktopNotificationButton() {
+      const btn = document.getElementById('enable-desktop-notif-btn');
+      if (!btn || !('Notification' in window)) return;
+      if (Notification.permission === 'default') {
+        btn.classList.remove('hidden');
+      } else {
+        btn.classList.add('hidden');
+      }
+    }
+
+    async function requestDesktopNotificationPermission() {
+      if (!('Notification' in window)) return;
+      try {
+        await Notification.requestPermission();
+        updateDesktopNotificationButton();
+      } catch {
+        // Ignore unsupported environments
+      }
+    }
+
+    function triggerDesktopNotification(title, body) {
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+      try {
+        new Notification(title, { body });
+      } catch {
+        // Ignore browser notification restrictions
       }
     }
 
@@ -837,6 +897,7 @@
       const panel = document.getElementById('notif-panel');
       if (!panel) return;
       panel.classList.toggle('hidden');
+      updateDesktopNotificationButton();
     }
 
     async function refreshNotifications(announceNew = true) {
@@ -850,7 +911,8 @@
           if (newlyArrived.length > 0) {
             playNotificationChime();
             newlyArrived.slice(0, 2).forEach(n => {
-              showToast(`${n.title}: ${n.message}`, 'info');
+              showToast(`${n.title}: ${n.message}`, 'info', 5500);
+              triggerDesktopNotification(n.title, n.message);
             });
           }
         }
@@ -868,15 +930,37 @@
       const badge = document.getElementById('notif-badge');
       const countEl = document.getElementById('notif-panel-count');
       const listEl = document.getElementById('notif-list');
+      const userBanner = document.getElementById('user-notif-banner');
+      const adminBanner = document.getElementById('admin-notif-banner');
       if (!badge || !countEl || !listEl) return;
 
-      const unreadCount = notifications.filter(n => !n.is_read).length;
+      const unread = notifications.filter(n => !n.is_read);
+      const unreadCount = unread.length;
       countEl.innerText = `${unreadCount} unread`;
       if (unreadCount > 0) {
         badge.innerText = unreadCount > 99 ? '99+' : String(unreadCount);
         badge.classList.remove('hidden');
       } else {
         badge.classList.add('hidden');
+      }
+
+      if (unreadCount > 0 && currentUser) {
+        const latest = unread[0];
+        const summaryTitle = unreadCount > 1 ? `${latest.title} (+${unreadCount - 1} more)` : latest.title;
+        if (currentUser.role === 'Admin' && adminBanner) {
+          document.getElementById('admin-notif-banner-title').innerText = summaryTitle;
+          document.getElementById('admin-notif-banner-msg').innerText = latest.message;
+          adminBanner.classList.remove('hidden');
+          userBanner?.classList.add('hidden');
+        } else if (userBanner) {
+          document.getElementById('user-notif-banner-title').innerText = summaryTitle;
+          document.getElementById('user-notif-banner-msg').innerText = latest.message;
+          userBanner.classList.remove('hidden');
+          adminBanner?.classList.add('hidden');
+        }
+      } else {
+        userBanner?.classList.add('hidden');
+        adminBanner?.classList.add('hidden');
       }
 
       if (notifications.length === 0) {
@@ -929,8 +1013,9 @@
       await Promise.all([refreshTickets(false), refreshNotifications(false)]);
       const unread = notifications.filter(n => !n.is_read);
       if (unread.length > 0) {
-        showToast(`${unread[0].title}: ${unread[0].message}`, 'info');
+        showToast(`${unread[0].title}: ${unread[0].message}`, 'info', 5500);
       }
+      updateDesktopNotificationButton();
     }
 
     async function restoreSession() {
@@ -1573,7 +1658,7 @@
     }
 
     // TOAST NOTIFICATIONS
-    function showToast(message, type = 'info') {
+    function showToast(message, type = 'info', durationMs = 3500) {
       const container = document.getElementById('toast-container');
       const toast = document.createElement('div');
       
@@ -1593,7 +1678,7 @@
       setTimeout(() => {
         toast.classList.add('opacity-0');
         setTimeout(() => toast.remove(), 300);
-      }, 3000);
+      }, durationMs);
     }
 
     // INITIALIZATION
@@ -1606,6 +1691,14 @@
           panel.classList.add('hidden');
         }
       });
+      const syncOnReturn = () => {
+        if (currentUser && !document.hidden) {
+          refreshTickets(false);
+          refreshNotifications(true);
+        }
+      };
+      document.addEventListener('visibilitychange', syncOnReturn);
+      window.addEventListener('focus', syncOnReturn);
       restoreSession();
     });
   </script>
