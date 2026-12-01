@@ -152,10 +152,10 @@
           <button id="tab-register-btn" onclick="switchAuthTab('register')" class="flex-1 py-2 text-center text-xs sm:text-sm font-semibold text-slate-500 hover:text-slate-800 rounded-lg transition">Create Account</button>
         </div>
 
-        <!-- SERVER / DEPLOYMENT WARNING IF OPENED VIA file:// -->
-        <div id="server-warning" class="hidden mb-4 p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs">
-          <div class="font-bold mb-1">Backend Server Required</div>
-          <p>Open this portal from your Render URL or <code class="font-mono bg-amber-100 px-1 rounded">http://localhost:3000</code> instead of <code class="font-mono bg-amber-100 px-1 rounded">file://</code>.</p>
+        <!-- REMOTE API NOTICE WHEN OPENED VIA file:// OR LIVE SERVER -->
+        <div id="server-warning" class="hidden mb-4 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
+          <span>Local preview mode: connected directly to live Render API &amp; Neon PostgreSQL.</span>
         </div>
         
         <!-- LOGIN FORM -->
@@ -327,44 +327,44 @@
         </button>
       </div>
 
-      <!-- Live User Metrics -->
+      <!-- Live User Metrics (Clickable Filters) -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition flex items-center justify-between">
+        <button type="button" id="u-card-total" onclick="filterUserByCard('ALL')" class="text-left bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md hover:border-slate-300 transition flex items-center justify-between cursor-pointer">
           <div>
             <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">Total Submitted</div>
             <div id="u-stat-total" class="font-display text-3xl font-extrabold text-slate-900 mt-1">0</div>
           </div>
-          <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center">
+          <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path></svg>
           </div>
-        </div>
-        <div class="bg-white p-5 rounded-2xl border border-amber-200/60 shadow-sm hover:shadow-md transition flex items-center justify-between">
+        </button>
+        <button type="button" id="u-card-pending" onclick="filterUserByCard('Pending')" class="text-left bg-white p-5 rounded-2xl border border-amber-200/60 shadow-sm hover:shadow-md hover:border-amber-300 transition flex items-center justify-between cursor-pointer">
           <div>
             <div class="text-[11px] font-bold text-amber-600 uppercase tracking-wider">Pending / Review</div>
             <div id="u-stat-pending" class="font-display text-3xl font-extrabold text-amber-600 mt-1">0</div>
           </div>
-          <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+          <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
           </div>
-        </div>
-        <div class="bg-white p-5 rounded-2xl border border-blue-200/60 shadow-sm hover:shadow-md transition flex items-center justify-between">
+        </button>
+        <button type="button" id="u-card-progress" onclick="filterUserByCard('In Progress')" class="text-left bg-white p-5 rounded-2xl border border-blue-200/60 shadow-sm hover:shadow-md hover:border-blue-300 transition flex items-center justify-between cursor-pointer">
           <div>
             <div class="text-[11px] font-bold text-blue-600 uppercase tracking-wider">In Progress</div>
             <div id="u-stat-progress" class="font-display text-3xl font-extrabold text-blue-600 mt-1">0</div>
           </div>
-          <div class="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+          <div class="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
           </div>
-        </div>
-        <div class="bg-white p-5 rounded-2xl border border-emerald-200/70 shadow-sm hover:shadow-md transition flex items-center justify-between">
+        </button>
+        <button type="button" id="u-card-resolved" onclick="filterUserByCard('Resolved')" class="text-left bg-white p-5 rounded-2xl border border-emerald-200/70 shadow-sm hover:shadow-md hover:border-emerald-300 transition flex items-center justify-between cursor-pointer">
           <div>
             <div class="text-[11px] font-bold text-emerald-600 uppercase tracking-wider">Resolved</div>
             <div id="u-stat-resolved" class="font-display text-3xl font-extrabold text-emerald-600 mt-1">0</div>
           </div>
-          <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+          <div class="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
           </div>
-        </div>
+        </button>
       </div>
 
       <!-- User Reports Filtered Container -->
@@ -488,44 +488,44 @@
         </button>
       </div>
 
-      <!-- Admin Overview Cards -->
+      <!-- Admin Overview Cards (Clickable Filters) -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md transition flex items-center justify-between">
+        <button type="button" id="a-card-total" onclick="filterAdminByCard('ALL')" class="text-left bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm hover:shadow-md hover:border-slate-300 transition flex items-center justify-between cursor-pointer">
           <div>
             <div class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">All System Reports</div>
             <div id="a-stat-total" class="font-display text-3xl font-extrabold text-slate-900 mt-1">0</div>
           </div>
-          <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center">
+          <div class="w-11 h-11 rounded-2xl bg-slate-100 text-slate-600 flex items-center justify-center shrink-0">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
           </div>
-        </div>
-        <div class="bg-white p-5 rounded-2xl border border-amber-200/60 shadow-sm hover:shadow-md transition flex items-center justify-between">
+        </button>
+        <button type="button" id="a-card-pending" onclick="filterAdminByCard('Pending')" class="text-left bg-white p-5 rounded-2xl border border-amber-200/60 shadow-sm hover:shadow-md hover:border-amber-300 transition flex items-center justify-between cursor-pointer">
           <div>
             <div class="text-[11px] font-bold text-amber-600 uppercase tracking-wider">Pending Action</div>
             <div id="a-stat-pending" class="font-display text-3xl font-extrabold text-amber-600 mt-1">0</div>
           </div>
-          <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center">
+          <div class="w-11 h-11 rounded-2xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
           </div>
-        </div>
-        <div class="bg-white p-5 rounded-2xl border border-blue-200/60 shadow-sm hover:shadow-md transition flex items-center justify-between">
+        </button>
+        <button type="button" id="a-card-progress" onclick="filterAdminByCard('In Progress')" class="text-left bg-white p-5 rounded-2xl border border-blue-200/60 shadow-sm hover:shadow-md hover:border-blue-300 transition flex items-center justify-between cursor-pointer">
           <div>
             <div class="text-[11px] font-bold text-blue-600 uppercase tracking-wider">In Progress</div>
             <div id="a-stat-progress" class="font-display text-3xl font-extrabold text-blue-600 mt-1">0</div>
           </div>
-          <div class="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+          <div class="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
           </div>
-        </div>
-        <div class="bg-white p-5 rounded-2xl border border-red-200/60 shadow-sm hover:shadow-md transition flex items-center justify-between">
+        </button>
+        <button type="button" id="a-card-high" onclick="filterAdminByCard('High')" class="text-left bg-white p-5 rounded-2xl border border-red-200/60 shadow-sm hover:shadow-md hover:border-red-300 transition flex items-center justify-between cursor-pointer">
           <div>
             <div class="text-[11px] font-bold text-red-600 uppercase tracking-wider">High Priority</div>
             <div id="a-stat-high" class="font-display text-3xl font-extrabold text-red-600 mt-1">0</div>
           </div>
-          <div class="w-11 h-11 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center">
+          <div class="w-11 h-11 rounded-2xl bg-red-50 text-red-600 flex items-center justify-center shrink-0">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
           </div>
-        </div>
+        </button>
       </div>
 
       <!-- Admin Management Console -->
@@ -585,6 +585,14 @@
 
   <script>
     const TOKEN_STORAGE_KEY = 'sfr_auth_token';
+    const RENDER_API_URL = 'https://school-facility-report.onrender.com';
+    const IS_SAME_ORIGIN_SERVER =
+      window.location.protocol !== 'file:' &&
+      (
+        window.location.hostname.endsWith('.onrender.com') ||
+        ((window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1') && window.location.port === '3000')
+      );
+    const API_BASE = IS_SAME_ORIGIN_SERVER ? '' : RENDER_API_URL;
     const ASSIGNABLE_STAFF = [
       "C. Alcantara",
       "R. Aldemita",
@@ -612,10 +620,6 @@
     }
 
     async function apiRequest(path, options = {}) {
-      if (window.location.protocol === 'file:') {
-        throw new Error('Open this page from your Render URL or http://localhost:3000 instead of file://.');
-      }
-
       const headers = { ...(options.headers || {}) };
       if (options.body !== undefined) {
         headers['Content-Type'] = 'application/json';
@@ -626,11 +630,16 @@
         headers['Authorization'] = `Bearer ${token}`;
       }
 
-      const response = await fetch(path, {
-        ...options,
-        headers,
-        body: options.body !== undefined ? JSON.stringify(options.body) : undefined
-      });
+      let response;
+      try {
+        response = await fetch(`${API_BASE}${path}`, {
+          ...options,
+          headers,
+          body: options.body !== undefined ? JSON.stringify(options.body) : undefined
+        });
+      } catch {
+        throw new Error('Could not reach the Render server. If it was asleep, wait ~30 seconds and try again.');
+      }
 
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -693,6 +702,12 @@
     }
 
     // IMAGE LIGHTBOX
+    function openTicketLightbox(id) {
+      const ticket = tickets.find(t => t.id === id);
+      if (!ticket || !isSafeDataImageUrl(ticket.image_data)) return;
+      openImageLightbox(ticket.image_data, `${ticket.id} · ${ticket.location}`);
+    }
+
     function openImageLightbox(src, caption) {
       if (!isSafeDataImageUrl(src)) return;
       document.getElementById('lightbox-img').src = src;
@@ -768,9 +783,8 @@
     }
 
     async function restoreSession() {
-      if (window.location.protocol === 'file:') {
+      if (API_BASE) {
         document.getElementById('server-warning').classList.remove('hidden');
-        return;
       }
       if (!getAuthToken()) return;
 
@@ -988,6 +1002,63 @@
       renderAdminTickets();
     }
 
+    function filterUserByCard(status) {
+      document.getElementById('user-filter-status').value = status;
+      renderUserTickets();
+      document.getElementById('user-tickets-list')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function filterAdminByCard(mode) {
+      const statusEl = document.getElementById('admin-filter-status');
+      const urgencyEl = document.getElementById('admin-filter-urgency');
+      const techEl = document.getElementById('admin-filter-tech');
+
+      if (mode === 'ALL') {
+        statusEl.value = 'ALL';
+        urgencyEl.value = 'ALL';
+        techEl.value = 'ALL';
+      } else if (mode === 'High') {
+        statusEl.value = 'ALL';
+        urgencyEl.value = 'High';
+      } else {
+        statusEl.value = mode;
+        urgencyEl.value = 'ALL';
+      }
+
+      renderAdminTickets();
+      document.getElementById('admin-tickets-list')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function updateStatCardHighlights() {
+      const uStatus = document.getElementById('user-filter-status')?.value || 'ALL';
+      const userMap = {
+        'u-card-total': uStatus === 'ALL',
+        'u-card-pending': uStatus === 'Pending',
+        'u-card-progress': uStatus === 'In Progress',
+        'u-card-resolved': uStatus === 'Resolved'
+      };
+      Object.entries(userMap).forEach(([id, active]) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('ring-2', active);
+        if (el) el.classList.toggle('ring-emerald-500/60', active);
+      });
+
+      const aStatus = document.getElementById('admin-filter-status')?.value || 'ALL';
+      const aUrgency = document.getElementById('admin-filter-urgency')?.value || 'ALL';
+      const aTech = document.getElementById('admin-filter-tech')?.value || 'ALL';
+      const adminMap = {
+        'a-card-total': aStatus === 'ALL' && aUrgency === 'ALL' && aTech === 'ALL',
+        'a-card-pending': aStatus === 'Pending' && aUrgency === 'ALL',
+        'a-card-progress': aStatus === 'In Progress' && aUrgency === 'ALL',
+        'a-card-high': aUrgency === 'High' && aStatus === 'ALL'
+      };
+      Object.entries(adminMap).forEach(([id, active]) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.toggle('ring-2', active);
+        if (el) el.classList.toggle('ring-emerald-500/60', active);
+      });
+    }
+
     // IMAGE ATTACHMENT PREVIEW HANDLERS
     function previewImageAttachment(e) {
       const file = e.target.files[0];
@@ -1066,6 +1137,7 @@
       document.getElementById('u-stat-pending').innerText = userTickets.filter(t => t.status === 'Pending').length;
       document.getElementById('u-stat-progress').innerText = userTickets.filter(t => t.status === 'In Progress').length;
       document.getElementById('u-stat-resolved').innerText = userTickets.filter(t => t.status === 'Resolved').length;
+      updateStatCardHighlights();
 
       const container = document.getElementById('user-tickets-list');
       if (isLoadingTickets && tickets.length === 0) {
@@ -1111,7 +1183,7 @@
             <p class="text-xs sm:text-[13px] text-slate-600 leading-relaxed">${escapeHTML(t.description)}</p>
             ${safeImg ? `
               <div class="pt-1">
-                <button type="button" onclick="openImageLightbox('${safeImg}', '${escapeHTML(t.id)} · ${escapeHTML(t.location)}')" class="group relative inline-block rounded-xl overflow-hidden border border-slate-200 hover:border-emerald-400 transition min-h-0">
+                <button type="button" onclick="openTicketLightbox('${escapeHTML(t.id)}')" class="group relative inline-block rounded-xl overflow-hidden border border-slate-200 hover:border-emerald-400 transition min-h-0">
                   <img src="${safeImg}" alt="Defect Attachment" class="h-20 w-28 object-cover group-hover:scale-105 transition">
                   <span class="absolute bottom-1 right-1 bg-slate-900/75 text-white text-[10px] px-1.5 py-0.5 rounded">View</span>
                 </button>
@@ -1141,6 +1213,7 @@
       document.getElementById('a-stat-pending').innerText = tickets.filter(t => t.status === 'Pending').length;
       document.getElementById('a-stat-progress').innerText = tickets.filter(t => t.status === 'In Progress').length;
       document.getElementById('a-stat-high').innerText = tickets.filter(t => t.urgency === 'High').length;
+      updateStatCardHighlights();
 
       const container = document.getElementById('admin-tickets-list');
       if (isLoadingTickets && tickets.length === 0) {
@@ -1208,7 +1281,7 @@
           <div class="flex flex-col sm:flex-row gap-3 items-start">
             <p class="flex-1 text-xs sm:text-[13px] text-slate-700 bg-slate-50/90 p-3.5 rounded-xl border border-slate-200/70 leading-relaxed w-full">${escapeHTML(t.description)}</p>
             ${safeImg ? `
-              <button type="button" onclick="openImageLightbox('${safeImg}', '${escapeHTML(t.id)} · ${escapeHTML(t.location)}')" class="group relative shrink-0 rounded-xl overflow-hidden border border-slate-200 hover:border-emerald-400 transition min-h-0">
+              <button type="button" onclick="openTicketLightbox('${escapeHTML(t.id)}')" class="group relative shrink-0 rounded-xl overflow-hidden border border-slate-200 hover:border-emerald-400 transition min-h-0">
                 <img src="${safeImg}" alt="Defect Photo" class="h-24 w-32 object-cover group-hover:scale-105 transition">
                 <span class="absolute bottom-1.5 right-1.5 bg-slate-900/75 text-white text-[10px] px-1.5 py-0.5 rounded">Inspect</span>
               </button>
