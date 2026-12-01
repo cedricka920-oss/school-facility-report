@@ -113,7 +113,7 @@
           </div>
           <h2 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">School Facility Report</h2>
           <p class="text-xs sm:text-sm text-emerald-100/90 mt-2 leading-relaxed">
-            Campus Maintenance &amp; Defect Resolution Portal for students, faculty, and facility engineers.
+            Campus Maintenance &amp; Defect Resolution Portal for students, faculty, and school staff.
           </p>
         </div>
 
@@ -286,7 +286,29 @@
       </nav>
 
       <!-- User Session Info -->
-      <div class="flex items-center justify-between sm:justify-end gap-3">
+      <div class="flex items-center justify-between sm:justify-end gap-2.5 sm:gap-3">
+        <!-- Notification Bell -->
+        <div class="relative" id="notif-wrapper">
+          <button type="button" id="notif-bell-btn" onclick="toggleNotificationsPanel()" title="Notifications" aria-label="Notifications" class="relative bg-slate-900 hover:bg-slate-800 text-slate-200 p-2.5 rounded-xl border border-slate-700/80 transition flex items-center justify-center">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path></svg>
+            <span id="notif-badge" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center shadow">0</span>
+          </button>
+
+          <!-- Notifications Dropdown Panel -->
+          <div id="notif-panel" class="hidden absolute right-0 mt-2 w-80 sm:w-96 bg-white text-slate-800 rounded-2xl shadow-2xl border border-slate-200 overflow-hidden z-50">
+            <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <span class="text-xs font-bold text-slate-900">Notifications</span>
+                <span id="notif-panel-count" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">0 unread</span>
+              </div>
+              <button type="button" onclick="markAllNotificationsRead()" class="text-[11px] font-semibold text-emerald-700 hover:text-emerald-900 transition min-h-0">Mark all read</button>
+            </div>
+            <div id="notif-list" class="max-h-80 overflow-y-auto divide-y divide-slate-100">
+              <div class="p-6 text-center text-xs text-slate-400">No notifications yet.</div>
+            </div>
+          </div>
+        </div>
+
         <div class="flex items-center gap-2.5">
           <div id="header-user-avatar" class="w-9 h-9 rounded-full bg-emerald-900/80 border border-emerald-700/70 text-emerald-200 flex items-center justify-center text-xs font-bold">
             US
@@ -552,9 +574,9 @@
             <select id="admin-filter-tech" onchange="renderAdminTickets()" class="text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 font-medium text-slate-700 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:outline-none">
               <option value="ALL">All Technicians</option>
               <option value="Unassigned">Unassigned</option>
-              <option value="C. Alcantara">C. Alcantara — Electrical &amp; HVAC Tech</option>
-              <option value="R. Aldemita">R. Aldemita — Plumbing &amp; Sanitation Tech</option>
-              <option value="J. Arban">J. Arban — Structural, IT &amp; Library Tech</option>
+              <option value="Maintenance 1">Maintenance 1 — Electrical &amp; HVAC Tech</option>
+              <option value="Maintenance 2">Maintenance 2 — Plumbing &amp; Sanitation Tech</option>
+              <option value="Maintenance 3">Maintenance 3 — Structural, IT &amp; Library Tech</option>
             </select>
             <button type="button" onclick="resetAdminFilters()" class="text-xs bg-white hover:bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-600 transition">
               Reset
@@ -595,9 +617,9 @@
       );
     const API_BASE = IS_SAME_ORIGIN_SERVER ? '' : RENDER_API_URL;
     const ASSIGNABLE_STAFF = [
-      { name: "C. Alcantara", role: "Electrical & HVAC Tech" },
-      { name: "R. Aldemita", role: "Plumbing & Sanitation Tech" },
-      { name: "J. Arban", role: "Structural, IT & Library Tech" }
+      { name: "Maintenance 1", role: "Electrical & HVAC Tech" },
+      { name: "Maintenance 2", role: "Plumbing & Sanitation Tech" },
+      { name: "Maintenance 3", role: "Structural, IT & Library Tech" }
     ];
 
     function getStaffRole(name) {
@@ -614,6 +636,9 @@
     // APP STATE
     let currentUser = null;
     let tickets = [];
+    let notifications = [];
+    let knownNotificationIds = new Set();
+    let hasLoadedNotificationsOnce = false;
     let isLoadingTickets = false;
     let ticketToDeleteId = null;
     let currentAttachedImageBase64 = null;
@@ -624,6 +649,7 @@
     }
 
     function setAuthToken(token) {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
       if (token) {
         sessionStorage.setItem(TOKEN_STORAGE_KEY, token);
       } else {
@@ -775,8 +801,9 @@
       autoRefreshTimer = setInterval(() => {
         if (currentUser && !document.hidden) {
           refreshTickets(false);
+          refreshNotifications(true);
         }
-      }, 15000);
+      }, 10000);
     }
 
     function stopAutoRefresh() {
@@ -786,17 +813,135 @@
       }
     }
 
+    function playNotificationChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.06, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.25);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.26);
+      } catch {
+        // Ignore audio restrictions before user gesture
+      }
+    }
+
+    function toggleNotificationsPanel() {
+      const panel = document.getElementById('notif-panel');
+      if (!panel) return;
+      panel.classList.toggle('hidden');
+    }
+
+    async function refreshNotifications(announceNew = true) {
+      if (!currentUser) return;
+      try {
+        const data = await apiRequest('/api/notifications');
+        const list = data.notifications || [];
+
+        if (hasLoadedNotificationsOnce && announceNew) {
+          const newlyArrived = list.filter(n => !n.is_read && !knownNotificationIds.has(n.id));
+          if (newlyArrived.length > 0) {
+            playNotificationChime();
+            newlyArrived.slice(0, 2).forEach(n => {
+              showToast(`${n.title}: ${n.message}`, 'info');
+            });
+          }
+        }
+
+        list.forEach(n => knownNotificationIds.add(n.id));
+        hasLoadedNotificationsOnce = true;
+        notifications = list;
+        renderNotifications();
+      } catch {
+        // Non-fatal background sync error
+      }
+    }
+
+    function renderNotifications() {
+      const badge = document.getElementById('notif-badge');
+      const countEl = document.getElementById('notif-panel-count');
+      const listEl = document.getElementById('notif-list');
+      if (!badge || !countEl || !listEl) return;
+
+      const unreadCount = notifications.filter(n => !n.is_read).length;
+      countEl.innerText = `${unreadCount} unread`;
+      if (unreadCount > 0) {
+        badge.innerText = unreadCount > 99 ? '99+' : String(unreadCount);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      if (notifications.length === 0) {
+        listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No notifications yet.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = notifications.map(n => `
+        <button type="button" onclick="markNotificationRead(${Number(n.id)})" class="w-full text-left px-4 py-3 hover:bg-slate-50 transition flex items-start gap-2.5 min-h-0 ${n.is_read ? 'opacity-70' : 'bg-emerald-50/40'}">
+          <span class="w-2 h-2 rounded-full mt-1.5 shrink-0 ${n.is_read ? 'bg-slate-300' : 'bg-emerald-500'}"></span>
+          <div class="flex-1 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs font-bold text-slate-900 truncate">${escapeHTML(n.title)}</span>
+              <span class="text-[10px] text-slate-400 shrink-0">${escapeHTML(formatTimestamp(n.created_at))}</span>
+            </div>
+            <p class="text-[11px] text-slate-600 mt-0.5 leading-snug">${escapeHTML(n.message)}</p>
+          </div>
+        </button>
+      `).join('');
+    }
+
+    async function markNotificationRead(id) {
+      try {
+        await apiRequest(`/api/notifications/${encodeURIComponent(id)}/read`, { method: 'PATCH' });
+        notifications = notifications.map(n => (n.id === id ? { ...n, is_read: true } : n));
+        renderNotifications();
+      } catch {
+        // Ignore transient read mark error
+      }
+    }
+
+    async function markAllNotificationsRead() {
+      try {
+        await apiRequest('/api/notifications/read-all', { method: 'PATCH' });
+        notifications = notifications.map(n => ({ ...n, is_read: true }));
+        renderNotifications();
+      } catch (err) {
+        showToast(err.message || 'Could not mark notifications as read.', 'error');
+      }
+    }
+
     async function enterPortal(user) {
       currentUser = user;
+      notifications = [];
+      knownNotificationIds.clear();
+      hasLoadedNotificationsOnce = false;
       document.getElementById('auth-modal').classList.add('hidden');
       setupPortalForUser();
       startAutoRefresh();
-      await refreshTickets(false);
+      await Promise.all([refreshTickets(false), refreshNotifications(false)]);
+      const unread = notifications.filter(n => !n.is_read);
+      if (unread.length > 0) {
+        showToast(`${unread[0].title}: ${unread[0].message}`, 'info');
+      }
     }
 
     async function restoreSession() {
+      localStorage.removeItem(TOKEN_STORAGE_KEY);
       if (API_BASE) {
         document.getElementById('server-warning').classList.remove('hidden');
+      }
+      // Always start on the Sign In screen when opened from Render Dashboard
+      if (document.referrer && document.referrer.includes('dashboard.render.com')) {
+        setAuthToken(null);
+        return;
       }
       if (!getAuthToken()) return;
 
@@ -900,6 +1045,11 @@
       setAuthToken(null);
       currentUser = null;
       tickets = [];
+      notifications = [];
+      knownNotificationIds.clear();
+      hasLoadedNotificationsOnce = false;
+      document.getElementById('notif-panel')?.classList.add('hidden');
+      document.getElementById('notif-badge')?.classList.add('hidden');
       document.getElementById('auth-modal').classList.remove('hidden');
       document.getElementById('login-email').value = '';
       document.getElementById('login-password').value = '';
@@ -921,6 +1071,7 @@
         isLoadingTickets = false;
         renderActiveList();
         if (showFeedback) {
+          refreshNotifications(true);
           showToast('Reports synced with Neon database.', 'info');
         }
       } catch (err) {
@@ -1448,6 +1599,13 @@
     // INITIALIZATION
     window.addEventListener('DOMContentLoaded', () => {
       createPasswordToggles();
+      document.addEventListener('click', (event) => {
+        const wrapper = document.getElementById('notif-wrapper');
+        const panel = document.getElementById('notif-panel');
+        if (wrapper && panel && !wrapper.contains(event.target)) {
+          panel.classList.add('hidden');
+        }
+      });
       restoreSession();
     });
   </script>
