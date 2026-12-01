@@ -25,7 +25,7 @@ CREATE TABLE IF NOT EXISTS tickets (
   urgency TEXT NOT NULL DEFAULT 'Medium' CHECK (urgency IN ('Low', 'Medium', 'High')),
   status TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending', 'In Progress', 'Resolved')),
   assigned_to TEXT NOT NULL DEFAULT 'Unassigned' CHECK (
-    assigned_to IN ('Unassigned', 'C. Alcantara', 'R. Aldemita', 'J. Arban')
+    assigned_to IN ('Unassigned', 'Maintenance 1', 'Maintenance 2', 'Maintenance 3')
   ),
   description TEXT NOT NULL CHECK (char_length(trim(description)) BETWEEN 1 AND 1000),
   image_data TEXT,
@@ -36,3 +36,16 @@ CREATE TABLE IF NOT EXISTS tickets (
 CREATE INDEX IF NOT EXISTS idx_tickets_reporter_id ON tickets(reporter_id);
 CREATE INDEX IF NOT EXISTS idx_tickets_created_at ON tickets(created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_tickets_status ON tickets(status);
+
+CREATE TABLE IF NOT EXISTS notifications (
+  id SERIAL PRIMARY KEY,
+  target_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  ticket_id TEXT,
+  title TEXT NOT NULL,
+  message TEXT NOT NULL,
+  is_read BOOLEAN NOT NULL DEFAULT FALSE,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+CREATE INDEX IF NOT EXISTS idx_notifications_user_created
+  ON notifications(target_user_id, created_at DESC);
