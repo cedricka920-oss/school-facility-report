@@ -42,7 +42,8 @@ const ALLOWED_CATEGORIES = new Set([
   'Plumbing / Water',
   'Structural / Furniture',
   'Sanitation / Cleaning',
-  'IT / Projector Hardware'
+  'IT / Projector Hardware',
+  'Library'
 ]);
 
 const DATA_URL_IMAGE_RE = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/;
