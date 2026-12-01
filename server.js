@@ -35,7 +35,18 @@ const pool = new Pool({
 const ALLOWED_ROLES = new Set(['Student', 'Admin']);
 const ALLOWED_URGENCIES = new Set(['Low', 'Medium', 'High']);
 const ALLOWED_STATUSES = new Set(['Pending', 'In Progress', 'Resolved']);
-const ALLOWED_STAFF = new Set(['Unassigned', 'C. Alcantara', 'R. Aldemita', 'J. Arban']);
+const STAFF_ROLES = {
+  'Maintenance 1': 'Electrical & HVAC Tech',
+  'Maintenance 2': 'Plumbing & Sanitation Tech',
+  'Maintenance 3': 'Structural, IT & Library Tech'
+};
+const ALLOWED_STAFF = new Set(['Unassigned', ...Object.keys(STAFF_ROLES)]);
+
+function formatStaffLabel(name) {
+  if (!name || name === 'Unassigned') return 'Unassigned';
+  const role = STAFF_ROLES[name];
+  return role ? `${name} (${role})` : name;
+}
 const ALLOWED_CATEGORIES = new Set([
   'Air Conditioning / HVAC',
   'Electrical / Lighting',
@@ -67,6 +78,40 @@ async function initDatabase() {
   const schemaPath = path.join(__dirname, 'schema.sql');
   const schemaSql = fs.readFileSync(schemaPath, 'utf8');
   await pool.query(schemaSql);
+
+  // Idempotently migrate legacy technician names and CHECK constraint to Maintenance 1-3
+  await pool.query(`
+    DO $$
+    DECLARE r RECORD;
+    BEGIN
+      FOR r IN
+        SELECT conname FROM pg_constraint
+        WHERE conrelid = 'public.tickets'::regclass
+          AND contype = 'c'
+          AND pg_get_constraintdef(oid) LIKE '%assigned_to%'
+      LOOP
+        EXECUTE format('ALTER TABLE public.tickets DROP CONSTRAINT %I', r.conname);
+      END LOOP;
+    END $$;
+  `);
+
+  await pool.query(`
+    UPDATE tickets
+    SET assigned_to = CASE assigned_to
+      WHEN 'C. Alcantara' THEN 'Maintenance 1'
+      WHEN 'R. Aldemita' THEN 'Maintenance 2'
+      WHEN 'J. Arban' THEN 'Maintenance 3'
+      ELSE assigned_to
+    END
+    WHERE assigned_to IN ('C. Alcantara', 'R. Aldemita', 'J. Arban');
+  `);
+
+  await pool.query(`
+    ALTER TABLE public.tickets
+    ADD CONSTRAINT tickets_assigned_to_check
+    CHECK (assigned_to IN ('Unassigned', 'Maintenance 1', 'Maintenance 2', 'Maintenance 3'));
+  `);
+
   console.log('Neon PostgreSQL schema verified.');
 }
 
@@ -276,7 +321,21 @@ app.post('/api/tickets', requireAuth, async (req, res) => {
       ]
     );
 
-    return res.status(201).json({ ticket: rows[0] });
+    const createdTicket = rows[0];
+
+    await pool.query(
+      `INSERT INTO notifications (target_user_id, ticket_id, title, message)
+       SELECT id, $1, $2, $3
+       FROM users
+       WHERE role = 'Admin'`,
+      [
+        createdTicket.id,
+        'New Facility Report',
+        `${req.user.name} reported ${category} at ${location} (${createdTicket.id} · ${urgency} Priority).`
+      ]
+    );
+
+    return res.status(201).json({ ticket: createdTicket });
   } catch (err) {
     console.error('Create ticket error:', err);
     return res.status(500).json({ error: 'Could not submit report.' });
@@ -324,8 +383,20 @@ app.patch('/api/tickets/:id', requireAuth, requireAdmin, async (req, res) => {
       nextStatus = status;
     }
 
+    const assignedLabel = formatStaffLabel(nextAssigned);
+
     if (nextStatus === 'Resolved') {
       await pool.query('DELETE FROM tickets WHERE id = $1', [ticketId]);
+      await pool.query(
+        `INSERT INTO notifications (target_user_id, ticket_id, title, message)
+         VALUES ($1, $2, $3, $4)`,
+        [
+          existing.reporter_id,
+          ticketId,
+          'Report Resolved',
+          `Your report ${ticketId} (${existing.location}) handled by ${assignedLabel} was marked Resolved and closed.`
+        ]
+      );
       return res.json({
         deleted: true,
         id: ticketId,
@@ -340,6 +411,32 @@ app.patch('/api/tickets/:id', requireAuth, requireAdmin, async (req, res) => {
        RETURNING *`,
       [nextStatus, nextUrgency, nextAssigned, ticketId]
     );
+
+    if (nextAssigned !== existing.assigned_to) {
+      await pool.query(
+        `INSERT INTO notifications (target_user_id, ticket_id, title, message)
+         VALUES ($1, $2, $3, $4)`,
+        [
+          existing.reporter_id,
+          ticketId,
+          nextAssigned === 'Unassigned' ? 'Technician Unassigned' : 'Technician Assigned',
+          nextAssigned === 'Unassigned'
+            ? `Your report ${ticketId} (${existing.location}) is currently Unassigned · Status: ${nextStatus}.`
+            : `${assignedLabel} has been assigned to your report ${ticketId} (${existing.location}) · Status: ${nextStatus}.`
+        ]
+      );
+    } else if (nextStatus !== existing.status || nextUrgency !== existing.urgency) {
+      await pool.query(
+        `INSERT INTO notifications (target_user_id, ticket_id, title, message)
+         VALUES ($1, $2, $3, $4)`,
+        [
+          existing.reporter_id,
+          ticketId,
+          'Report Updated',
+          `Your report ${ticketId} (${existing.location}) is now ${nextStatus} (${nextUrgency} Priority) · Assigned: ${assignedLabel}.`
+        ]
+      );
+    }
 
     return res.json({ deleted: false, ticket: rows[0] });
   } catch (err) {
@@ -360,6 +457,55 @@ app.delete('/api/tickets/:id', requireAuth, requireAdmin, async (req, res) => {
   } catch (err) {
     console.error('Delete ticket error:', err);
     return res.status(500).json({ error: 'Could not delete report.' });
+  }
+});
+
+// NOTIFICATIONS FOR CURRENT USER
+app.get('/api/notifications', requireAuth, async (req, res) => {
+  try {
+    const { rows } = await pool.query(
+      `SELECT id, ticket_id, title, message, is_read, created_at
+       FROM notifications
+       WHERE target_user_id = $1
+       ORDER BY created_at DESC
+       LIMIT 30`,
+      [req.user.id]
+    );
+    const unreadCount = rows.filter(n => !n.is_read).length;
+    return res.json({ notifications: rows, unreadCount });
+  } catch (err) {
+    console.error('Fetch notifications error:', err);
+    return res.status(500).json({ error: 'Failed to load notifications.' });
+  }
+});
+
+app.patch('/api/notifications/read-all', requireAuth, async (req, res) => {
+  try {
+    await pool.query(
+      'UPDATE notifications SET is_read = TRUE WHERE target_user_id = $1 AND is_read = FALSE',
+      [req.user.id]
+    );
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error('Mark all notifications read error:', err);
+    return res.status(500).json({ error: 'Failed to update notifications.' });
+  }
+});
+
+app.patch('/api/notifications/:id/read', requireAuth, async (req, res) => {
+  try {
+    const notifId = Number(req.params.id);
+    if (!Number.isInteger(notifId) || notifId <= 0) {
+      return res.status(400).json({ error: 'Invalid notification ID.' });
+    }
+    await pool.query(
+      'UPDATE notifications SET is_read = TRUE WHERE id = $1 AND target_user_id = $2',
+      [notifId, req.user.id]
+    );
+    return res.json({ ok: true });
+  } catch (err) {
+    console.error('Mark notification read error:', err);
+    return res.status(500).json({ error: 'Failed to update notification.' });
   }
 });
 
