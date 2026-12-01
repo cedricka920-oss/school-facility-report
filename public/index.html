@@ -421,6 +421,7 @@
                 <option value="Structural / Furniture">Structural / Furniture</option>
                 <option value="Sanitation / Cleaning">Sanitation / Cleaning</option>
                 <option value="IT / Projector Hardware">IT / Projector Hardware</option>
+                <option value="Library">Library</option>
               </select>
             </div>
             <div>
@@ -551,9 +552,9 @@
             <select id="admin-filter-tech" onchange="renderAdminTickets()" class="text-xs bg-white border border-slate-200 rounded-xl px-3 py-2 font-medium text-slate-700 focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:outline-none">
               <option value="ALL">All Technicians</option>
               <option value="Unassigned">Unassigned</option>
-              <option value="C. Alcantara">C. Alcantara</option>
-              <option value="R. Aldemita">R. Aldemita</option>
-              <option value="J. Arban">J. Arban</option>
+              <option value="C. Alcantara">C. Alcantara — Electrical &amp; HVAC Tech</option>
+              <option value="R. Aldemita">R. Aldemita — Plumbing &amp; Sanitation Tech</option>
+              <option value="J. Arban">J. Arban — Structural, IT &amp; Library Tech</option>
             </select>
             <button type="button" onclick="resetAdminFilters()" class="text-xs bg-white hover:bg-slate-100 border border-slate-200 rounded-xl px-3 py-2 font-semibold text-slate-600 transition">
               Reset
@@ -594,10 +595,21 @@
       );
     const API_BASE = IS_SAME_ORIGIN_SERVER ? '' : RENDER_API_URL;
     const ASSIGNABLE_STAFF = [
-      "C. Alcantara",
-      "R. Aldemita",
-      "J. Arban"
+      { name: "C. Alcantara", role: "Electrical & HVAC Tech" },
+      { name: "R. Aldemita", role: "Plumbing & Sanitation Tech" },
+      { name: "J. Arban", role: "Structural, IT & Library Tech" }
     ];
+
+    function getStaffRole(name) {
+      const match = ASSIGNABLE_STAFF.find(s => s.name === name);
+      return match ? match.role : '';
+    }
+
+    function formatAssignedStaff(name) {
+      if (!name || name === 'Unassigned') return 'Unassigned';
+      const role = getStaffRole(name);
+      return role ? `${name} (${role})` : name;
+    }
 
     // APP STATE
     let currentUser = null;
@@ -1149,7 +1161,7 @@
       const statusFilter = document.getElementById('user-filter-status').value;
 
       const filtered = userTickets.filter(t => {
-        const assignedText = (t.assigned_to || 'Unassigned').toLowerCase();
+        const assignedText = formatAssignedStaff(t.assigned_to || 'Unassigned').toLowerCase();
         const matchesSearch = t.location.toLowerCase().includes(search) || t.description.toLowerCase().includes(search) || t.id.toLowerCase().includes(search) || assignedText.includes(search);
         const matchesStatus = statusFilter === 'ALL' || t.status === statusFilter;
         return matchesSearch && matchesStatus;
@@ -1196,7 +1208,7 @@
               <span class="text-slate-300">•</span>
               <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-semibold ${isAssigned ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200/70'}">
                 <span class="w-1.5 h-1.5 rounded-full ${isAssigned ? 'bg-emerald-500' : 'bg-slate-400'}"></span>
-                Tech: ${escapeHTML(assignedTo)}
+                Tech: ${escapeHTML(formatAssignedStaff(assignedTo))}
               </span>
             </div>
           </div>
@@ -1228,7 +1240,8 @@
 
       const filtered = tickets.filter(t => {
         const assignedText = (t.assigned_to || 'Unassigned');
-        const matchesSearch = t.location.toLowerCase().includes(search) || t.reporter_name.toLowerCase().includes(search) || t.id.toLowerCase().includes(search) || assignedText.toLowerCase().includes(search);
+        const assignedFull = formatAssignedStaff(assignedText).toLowerCase();
+        const matchesSearch = t.location.toLowerCase().includes(search) || t.reporter_name.toLowerCase().includes(search) || t.id.toLowerCase().includes(search) || assignedFull.includes(search);
         const matchesStatus = statusFilter === 'ALL' || t.status === statusFilter;
         const matchesUrgency = urgencyFilter === 'ALL' || t.urgency === urgencyFilter;
         const matchesTech = techFilter === 'ALL' || assignedText === techFilter;
@@ -1254,7 +1267,7 @@
         const safeImg = isSafeDataImageUrl(t.image_data) ? t.image_data : '';
         
         const staffOptions = ASSIGNABLE_STAFF.map(staff => 
-          `<option value="${escapeHTML(staff)}" ${currentAssigned === staff ? 'selected' : ''}>${escapeHTML(staff)}</option>`
+          `<option value="${escapeHTML(staff.name)}" ${currentAssigned === staff.name ? 'selected' : ''}>${escapeHTML(staff.name)} — ${escapeHTML(staff.role)}</option>`
         ).join('');
 
         return `
@@ -1266,7 +1279,7 @@
               ${getUrgencyBadge(t.urgency)}
               ${getStatusBadge(t.status)}
               <span class="px-2.5 py-0.5 text-[11px] font-semibold rounded-full ${isAssigned ? 'bg-emerald-50 text-emerald-700 border border-emerald-200' : 'bg-slate-100 text-slate-500 border border-slate-200'}">
-                ${isAssigned ? 'Assigned: ' + escapeHTML(currentAssigned) : 'Unassigned'}
+                ${isAssigned ? 'Assigned: ' + escapeHTML(formatAssignedStaff(currentAssigned)) : 'Unassigned'}
               </span>
             </div>
             <div class="text-xs text-slate-500 flex flex-wrap items-center gap-1.5">
@@ -1357,7 +1370,7 @@
     }
 
     function updateTicketAssignee(id, name) {
-      updateTicketFields(id, { assigned_to: name || 'Unassigned' }, `Assigned ${id} to ${name || 'Unassigned'}`);
+      updateTicketFields(id, { assigned_to: name || 'Unassigned' }, `Assigned ${id} to ${formatAssignedStaff(name)}`);
     }
 
     // DELETE MODAL LOGIC
