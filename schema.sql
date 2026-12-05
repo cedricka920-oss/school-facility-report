@@ -12,7 +12,7 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash TEXT NOT NULL,
   full_name TEXT NOT NULL CHECK (char_length(trim(full_name)) >= 2),
   role TEXT NOT NULL DEFAULT 'Student' CHECK (
-    role IN ('Student', 'Admin', 'Maintenance 1', 'Maintenance 2', 'Maintenance 3')
+    role IN ('Student', 'Admin', 'Utility Head', 'Maintenance 1', 'Maintenance 2', 'Maintenance 3')
   ),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );

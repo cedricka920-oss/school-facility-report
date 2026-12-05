@@ -32,8 +32,12 @@ const pool = new Pool({
   ssl: isLocalDb ? false : { rejectUnauthorized: false }
 });
 
-const ALLOWED_ROLES = new Set(['Student', 'Admin', 'Maintenance 1', 'Maintenance 2', 'Maintenance 3']);
+const ALLOWED_ROLES = new Set(['Student', 'Admin', 'Utility Head', 'Maintenance 1', 'Maintenance 2', 'Maintenance 3']);
+const DISPATCH_ROLES = new Set(['Admin', 'Utility Head']);
 const MAINTENANCE_ROLES = new Set(['Maintenance 1', 'Maintenance 2', 'Maintenance 3']);
+function isDispatchRole(role) {
+  return DISPATCH_ROLES.has(role);
+}
 const ALLOWED_URGENCIES = new Set(['Low', 'Medium', 'High']);
 const ALLOWED_STATUSES = new Set(['Pending', 'In Progress', 'Resolved']);
 const ALLOWED_ASSIGNMENT_STATUSES = new Set(['None', 'Pending Approval', 'Approved', 'Cancelled']);
@@ -228,7 +232,7 @@ async function initDatabase() {
     CHECK (assignment_status IN ('None', 'Pending Approval', 'Approved', 'Cancelled'));
   `);
 
-  // Expand users.role CHECK constraint to include Maintenance 1-3
+  // Expand users.role CHECK constraint to include Utility Head and Maintenance 1-3
   await pool.query(`
     DO $$
     DECLARE r RECORD;
@@ -247,10 +251,18 @@ async function initDatabase() {
   await pool.query(`
     ALTER TABLE public.users
     ADD CONSTRAINT users_role_check
-    CHECK (role IN ('Student', 'Admin', 'Maintenance 1', 'Maintenance 2', 'Maintenance 3'));
+    CHECK (role IN ('Student', 'Admin', 'Utility Head', 'Maintenance 1', 'Maintenance 2', 'Maintenance 3'));
   `);
 
-  // Idempotently seed default Maintenance 1-3 accounts if absent
+  // Idempotently seed default Utility Head and Maintenance 1-3 accounts if absent
+  const defaultStaffHash = await bcrypt.hash('admin1234', 10);
+  await pool.query(
+    `INSERT INTO users (email, password_hash, full_name, role)
+     VALUES ($1, $2, $3, $4)
+     ON CONFLICT (email) DO NOTHING`,
+    ['utilityhead@school.edu', defaultStaffHash, 'Utility Head (Campus Operations)', 'Utility Head']
+  );
+
   const defaultMaintHash = await bcrypt.hash('password123', 10);
   const defaultMaintAccounts = [
     ['maint1@school.edu', 'Maintenance 1 (Electrical & HVAC)', 'Maintenance 1'],
@@ -367,9 +379,9 @@ function broadcastTicketsChanged(reporterId, ...assignedRoles) {
   const roleSet = new Set(assignedRoles.filter(r => r && r !== 'Unassigned'));
   for (const [uid, set] of sseClients.entries()) {
     const entries = Array.from(set);
-    const isAdmin = entries.some(entry => entry.role === 'Admin');
+    const isDispatcher = entries.some(entry => isDispatchRole(entry.role));
     const isAssignedMaint = entries.some(entry => roleSet.has(entry.role));
-    if (isAdmin || isAssignedMaint || Number(uid) === Number(reporterId)) {
+    if (isDispatcher || isAssignedMaint || Number(uid) === Number(reporterId)) {
       sendSseEvent(uid, 'tickets_changed', payload);
     }
   }
@@ -394,16 +406,28 @@ async function createRoleNotifications(roleName, ticketId, title, message) {
   pushNotificationsToClients(rows);
 }
 
-function requireAdmin(req, res, next) {
-  if (!req.user || req.user.role !== 'Admin') {
-    return res.status(403).json({ error: 'Administrator access required.' });
+async function createDispatchNotifications(ticketId, title, message) {
+  const { rows } = await pool.query(
+    `INSERT INTO notifications (target_user_id, ticket_id, title, message)
+     SELECT id, $1, $2, $3
+     FROM users
+     WHERE role IN ('Admin', 'Utility Head')
+     RETURNING id, target_user_id, ticket_id, title, message, is_read, created_at`,
+    [ticketId, title, message]
+  );
+  pushNotificationsToClients(rows);
+}
+
+function requireDispatchAccess(req, res, next) {
+  if (!req.user || !isDispatchRole(req.user.role)) {
+    return res.status(403).json({ error: 'Administrator or Utility Head access required.' });
   }
   return next();
 }
 
-function requireAdminOrMaintenance(req, res, next) {
-  if (!req.user || (req.user.role !== 'Admin' && !MAINTENANCE_ROLES.has(req.user.role))) {
-    return res.status(403).json({ error: 'Administrator or Maintenance access required.' });
+function requireDispatchOrMaintenance(req, res, next) {
+  if (!req.user || (!isDispatchRole(req.user.role) && !MAINTENANCE_ROLES.has(req.user.role))) {
+    return res.status(403).json({ error: 'Admin, Utility Head, or Maintenance access required.' });
   }
   return next();
 }
@@ -440,7 +464,7 @@ app.post('/api/auth/register', async (req, res) => {
     if (!ALLOWED_ROLES.has(role)) {
       return res.status(400).json({ error: 'Invalid role selected.' });
     }
-    if ((role === 'Admin' || MAINTENANCE_ROLES.has(role)) && adminCode !== ADMIN_PASSCODE) {
+    if ((isDispatchRole(role) || MAINTENANCE_ROLES.has(role)) && adminCode !== ADMIN_PASSCODE) {
       return res.status(403).json({ error: 'Invalid Staff / Admin Security Passcode.' });
     }
 
@@ -518,11 +542,11 @@ app.post('/api/predict', requireAuth, (req, res) => {
   return res.json({ prediction });
 });
 
-// LIST TICKETS (Admin sees ALL; Maintenance sees ONLY assigned; Student sees OWN)
+// LIST TICKETS (Admin / Utility Head sees ALL; Maintenance sees ONLY assigned; Student sees OWN)
 app.get('/api/tickets', requireAuth, async (req, res) => {
   try {
     let result;
-    if (req.user.role === 'Admin') {
+    if (isDispatchRole(req.user.role)) {
       result = await pool.query('SELECT * FROM tickets ORDER BY created_at DESC');
     } else if (MAINTENANCE_ROLES.has(req.user.role)) {
       result = await pool.query(
@@ -588,8 +612,7 @@ app.post('/api/tickets', requireAuth, async (req, res) => {
 
     const createdTicket = attachPrediction(rows[0]);
 
-    await createRoleNotifications(
-      'Admin',
+    await createDispatchNotifications(
       createdTicket.id,
       'New Facility Report',
       `${req.user.name} reported ${category} at ${location} (${createdTicket.id} · ${urgency} Priority).`
@@ -603,7 +626,7 @@ app.post('/api/tickets', requireAuth, async (req, res) => {
   }
 });
 
-// EDIT TICKET DETAILS (Reporter while Pending, or Admin anytime)
+// EDIT TICKET DETAILS (Reporter while Pending, or Admin / Utility Head anytime)
 app.put('/api/tickets/:id', requireAuth, async (req, res) => {
   try {
     const ticketId = String(req.params.id || '').trim();
@@ -613,12 +636,12 @@ app.put('/api/tickets/:id', requireAuth, async (req, res) => {
     }
     const existing = existingRes.rows[0];
 
-    const isAdmin = req.user.role === 'Admin';
+    const isDispatcher = isDispatchRole(req.user.role);
     const isOwner = Number(existing.reporter_id) === Number(req.user.id);
-    if (!isAdmin && !isOwner) {
+    if (!isDispatcher && !isOwner) {
       return res.status(403).json({ error: 'You do not have permission to edit this report.' });
     }
-    if (!isAdmin && existing.status !== 'Pending') {
+    if (!isDispatcher && existing.status !== 'Pending') {
       return res.status(400).json({ error: 'Only Pending reports can be edited by the reporter.' });
     }
 
@@ -660,19 +683,27 @@ app.put('/api/tickets/:id', requireAuth, async (req, res) => {
 
     const updated = attachPrediction(rows[0]);
 
-    if (isAdmin && !isOwner) {
+    if (isDispatcher && !isOwner) {
       await createAndPushNotification(
         existing.reporter_id,
         ticketId,
         'Report Details Edited',
-        `Admin updated details on your report ${ticketId} (${location} · ${urgency} Priority).`
+        `${req.user.role} updated details on your report ${ticketId} (${location} · ${urgency} Priority).`
       );
-    } else if (!isAdmin) {
-      await createRoleNotifications(
-        'Admin',
+    } else if (!isDispatcher) {
+      await createDispatchNotifications(
         ticketId,
         'Report Edited by Reporter',
         `${req.user.name} edited report ${ticketId} (${location} · ${category} · ${urgency} Priority).`
+      );
+    }
+
+    if (existing.assigned_to && existing.assigned_to !== 'Unassigned') {
+      await createRoleNotifications(
+        existing.assigned_to,
+        ticketId,
+        'Assigned Report Edited',
+        `Details for ${ticketId} (${location} · ${urgency} Priority) were updated by ${req.user.name}.`
       );
     }
 
@@ -694,8 +725,8 @@ async function createAndPushNotification(targetUserId, ticketId, title, message)
   pushNotificationsToClients(rows);
 }
 
-// UPDATE TICKET STATUS / APPROVE OR CANCEL ASSIGNMENT (ADMIN & ASSIGNED MAINTENANCE)
-app.patch('/api/tickets/:id', requireAuth, requireAdminOrMaintenance, async (req, res) => {
+// UPDATE TICKET STATUS / APPROVE OR CANCEL ASSIGNMENT (ADMIN, UTILITY HEAD & ASSIGNED MAINTENANCE)
+app.patch('/api/tickets/:id', requireAuth, requireDispatchOrMaintenance, async (req, res) => {
   try {
     const ticketId = String(req.params.id || '').trim();
     const existingRes = await pool.query('SELECT * FROM tickets WHERE id = $1', [ticketId]);
@@ -790,8 +821,7 @@ app.patch('/api/tickets/:id', requireAuth, requireAdminOrMaintenance, async (req
         `Your report ${ticketId} (${existing.location}) handled by ${assignedLabel} was marked Resolved and closed.`
       );
       if (isMaintenanceUser) {
-        await createRoleNotifications(
-          'Admin',
+        await createDispatchNotifications(
           ticketId,
           'Task Completed',
           `${req.user.role} marked ${ticketId} (${existing.location}) as Resolved.`
@@ -824,14 +854,14 @@ app.patch('/api/tickets/:id', requireAuth, requireAdminOrMaintenance, async (req
         existing.reporter_id,
         ticketId,
         'Assignment Cancelled',
-        `Technician assignment for your report ${ticketId} (${existing.location}) was cancelled by Admin · Status: ${nextStatus}.`
+        `Technician assignment for your report ${ticketId} (${existing.location}) was cancelled by ${req.user.role} · Status: ${nextStatus}.`
       );
       if (existing.assigned_to && existing.assigned_to !== 'Unassigned') {
         await createRoleNotifications(
           existing.assigned_to,
           ticketId,
           'Assignment Cancelled',
-          `Assignment for ${ticketId} (${existing.location}) was cancelled by Admin.`
+          `Assignment for ${ticketId} (${existing.location}) was cancelled by ${req.user.role}.`
         );
       }
     } else if (nextAssigned !== existing.assigned_to || (nextAssignmentStatus === 'Approved' && existing.assignment_status !== 'Approved')) {
@@ -843,12 +873,20 @@ app.patch('/api/tickets/:id', requireAuth, requireAdminOrMaintenance, async (req
           ? `Your report ${ticketId} (${existing.location}) is currently Unassigned · Status: ${nextStatus}.`
           : `${assignedLabel} was approved and assigned to ${ticketId} (${existing.location}) · Status: ${nextStatus}.`
       );
+      if (existing.assigned_to && existing.assigned_to !== 'Unassigned' && existing.assigned_to !== nextAssigned) {
+        await createRoleNotifications(
+          existing.assigned_to,
+          ticketId,
+          'Task Reassigned',
+          `${ticketId} (${existing.location}) was reassigned from you to ${assignedLabel} by ${req.user.role}.`
+        );
+      }
       if (nextAssigned !== 'Unassigned' && nextAssignmentStatus === 'Approved') {
         await createRoleNotifications(
           nextAssigned,
           ticketId,
           'New Assigned Task',
-          `Admin assigned ${ticketId} (${existing.location} · ${nextUrgency} Priority) to ${nextAssigned}.`
+          `${req.user.role} assigned ${ticketId} (${existing.location} · ${nextUrgency} Priority) to ${nextAssigned}.`
         );
       }
     } else if (nextStatus !== existing.status || nextUrgency !== existing.urgency) {
@@ -859,11 +897,17 @@ app.patch('/api/tickets/:id', requireAuth, requireAdminOrMaintenance, async (req
         `Your report ${ticketId} (${existing.location}) is now ${nextStatus} (${nextUrgency} Priority) · Assigned: ${assignedLabel}.`
       );
       if (isMaintenanceUser) {
-        await createRoleNotifications(
-          'Admin',
+        await createDispatchNotifications(
           ticketId,
           'Maintenance Status Update',
           `${req.user.role} updated ${ticketId} (${existing.location}) to ${nextStatus}.`
+        );
+      } else if (nextAssigned && nextAssigned !== 'Unassigned') {
+        await createRoleNotifications(
+          nextAssigned,
+          ticketId,
+          'Assigned Task Updated',
+          `${req.user.role} updated ${ticketId} (${existing.location}) to ${nextStatus} (${nextUrgency} Priority).`
         );
       }
     }
@@ -876,8 +920,8 @@ app.patch('/api/tickets/:id', requireAuth, requireAdminOrMaintenance, async (req
   }
 });
 
-// DELETE TICKET (ADMIN ONLY)
-app.delete('/api/tickets/:id', requireAuth, requireAdmin, async (req, res) => {
+// DELETE TICKET (ADMIN / UTILITY HEAD)
+app.delete('/api/tickets/:id', requireAuth, requireDispatchAccess, async (req, res) => {
   try {
     const ticketId = String(req.params.id || '').trim();
     const { rows } = await pool.query(
