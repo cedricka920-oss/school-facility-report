@@ -89,7 +89,7 @@
           </div>
           <p class="text-[11px] text-emerald-100/80 mt-0.5">Update location, category, urgency, description, or photo evidence.</p>
         </div>
-        <button type="button" onclick="closeEditModal()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-emerald-900/50/70/20 text-white text-xs font-semibold transition min-h-0">Close</button>
+        <button type="button" onclick="closeEditModal()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition min-h-0">Close</button>
       </div>
       <form id="edit-ticket-form" onsubmit="handleEditTicketSubmit(event)" class="p-6 space-y-4">
         <input type="hidden" id="edit-ticket-id">
@@ -152,7 +152,7 @@
           <span id="detail-id" class="px-2.5 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/30 text-xs font-mono font-bold text-emerald-200">REP-0000</span>
           <h3 class="font-display text-base font-bold">Full Facility Report Details</h3>
         </div>
-        <button type="button" onclick="closeDetailsModal()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-emerald-900/50/70/20 text-white text-xs font-semibold transition min-h-0">Close</button>
+        <button type="button" onclick="closeDetailsModal()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition min-h-0">Close</button>
       </div>
       <div id="ticket-details-body" class="p-3 sm:p-3.5 space-y-3 text-xs"></div>
     </div>
@@ -269,10 +269,17 @@
             Sign In to Portal
           </button>
 
-          <div class="p-3 rounded-xl bg-slate-800/90 border border-slate-700/80 text-[11px] text-slate-300 space-y-1">
-            <div class="font-bold text-slate-200 uppercase tracking-wider text-[10px]">Portal Accounts</div>
-            <div><span class="font-semibold">Admin:</span> <code class="font-mono">admin@school.edu</code> · <span class="font-semibold">Student:</span> <code class="font-mono">student@school.edu</code></div>
-            <div><span class="font-semibold">Maintenance 1–3:</span> <code class="font-mono">maint1@school.edu</code>, <code class="font-mono">maint2@school.edu</code>, <code class="font-mono">maint3@school.edu</code> <span class="text-slate-400">(pw: <code class="font-mono">password123</code>)</span></div>
+          <div class="p-3 rounded-xl bg-slate-800/90 border border-slate-700/80 text-[11px] text-slate-300 space-y-1.5">
+            <div class="font-bold text-slate-200 uppercase tracking-wider text-[10px]">Portal Accounts (Click to Fill)</div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="fillLoginCredentials('admin@school.edu', 'admin1234')" class="px-2 py-0.5 rounded-md bg-purple-950/70 hover:bg-purple-900/80 border border-purple-700/70 text-purple-200 font-semibold transition min-h-0">Admin</button>
+              <button type="button" onclick="fillLoginCredentials('utilityhead@school.edu', 'admin1234')" class="px-2 py-0.5 rounded-md bg-indigo-950/70 hover:bg-indigo-900/80 border border-indigo-700/70 text-indigo-200 font-semibold transition min-h-0">Utility Head</button>
+              <button type="button" onclick="fillLoginCredentials('student@school.edu', 'password123')" class="px-2 py-0.5 rounded-md bg-emerald-950/70 hover:bg-emerald-900/80 border border-emerald-700/70 text-emerald-200 font-semibold transition min-h-0">Student</button>
+              <button type="button" onclick="fillLoginCredentials('maint1@school.edu', 'password123')" class="px-2 py-0.5 rounded-md bg-teal-950/70 hover:bg-teal-900/80 border border-teal-700/70 text-teal-200 font-semibold transition min-h-0">Maint 1</button>
+              <button type="button" onclick="fillLoginCredentials('maint2@school.edu', 'password123')" class="px-2 py-0.5 rounded-md bg-teal-950/70 hover:bg-teal-900/80 border border-teal-700/70 text-teal-200 font-semibold transition min-h-0">Maint 2</button>
+              <button type="button" onclick="fillLoginCredentials('maint3@school.edu', 'password123')" class="px-2 py-0.5 rounded-md bg-teal-950/70 hover:bg-teal-900/80 border border-teal-700/70 text-teal-200 font-semibold transition min-h-0">Maint 3</button>
+            </div>
+            <div class="text-[10px] text-slate-400">Admin &amp; Utility Head pw: <code class="font-mono text-slate-200">admin1234</code> · Student &amp; Maint 1–3 pw: <code class="font-mono text-slate-200">password123</code></div>
           </div>
         </form>
 
@@ -280,7 +287,7 @@
         <form id="form-register" onsubmit="handleRegister(event)" class="space-y-2.5 hidden">
           <div class="mb-1">
             <h3 class="font-display text-lg font-bold text-slate-100">Create your account</h3>
-            <p class="text-xs text-slate-400">Register as Student/Faculty, Facility Admin, or Maintenance Technician.</p>
+            <p class="text-xs text-slate-400">Register as Student/Faculty, Facility Admin, Utility Head, or Maintenance Technician.</p>
           </div>
 
           <div id="register-error-msg" class="hidden p-3 rounded-xl bg-red-950/50 border border-red-700/70 text-red-400 text-xs font-medium flex items-center gap-2">
@@ -299,6 +306,7 @@
               <select id="reg-role" onchange="toggleAdminPasscodeField()" class="w-full px-3 py-1.5 text-xs bg-slate-800/90 border border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:bg-slate-800/90 focus:outline-none transition">
                 <option value="Student">Student / Faculty (User)</option>
                 <option value="Admin">Facility Administrator</option>
+                <option value="Utility Head">Utility Head (Operations &amp; Dispatch)</option>
                 <option value="Maintenance 1">Maintenance 1 — Electrical &amp; HVAC</option>
                 <option value="Maintenance 2">Maintenance 2 — Plumbing &amp; Sanitation</option>
                 <option value="Maintenance 3">Maintenance 3 — Structural, IT &amp; Library</option>
@@ -314,7 +322,7 @@
           <div id="admin-code-wrapper" class="hidden p-3 rounded-xl bg-purple-950/50 border border-purple-700/70">
             <label for="reg-admin-code" class="block text-xs font-semibold uppercase tracking-wider text-purple-200 mb-1">Staff / Admin Security Passcode *</label>
             <input type="password" id="reg-admin-code" placeholder="Enter Security Passcode" class="w-full px-3 py-1.5 text-xs bg-slate-800/90 border border-purple-700 rounded-xl focus:ring-2 focus:ring-purple-500/30 focus:border-purple-500 focus:outline-none transition">
-            <span class="text-[11px] text-purple-300/90 mt-1 block">Required for Admin and Maintenance Technician accounts.</span>
+            <span class="text-[11px] text-purple-300/90 mt-1 block">Required for Admin, Utility Head, and Maintenance Technician accounts.</span>
           </div>
 
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -444,7 +452,7 @@
           <h1 class="font-display text-lg sm:text-xl font-extrabold tracking-tight">User Dashboard &amp; Reports</h1>
           <p class="text-xs text-emerald-100/85 mt-0.5">Track live repair statuses and see which maintenance technician is assigned to your report.</p>
         </div>
-        <button onclick="switchAppTab('user-submit')" class="relative bg-emerald-950/50 text-emerald-100 hover:bg-emerald-900/50/70 text-xs font-bold px-4 py-2.5 rounded-xl shadow-md hover:shadow-lg transition flex items-center gap-2 shrink-0">
+        <button onclick="switchAppTab('user-submit')" class="relative bg-emerald-950/50 text-emerald-100 hover:bg-emerald-900/50 text-xs font-bold px-4 py-2.5 rounded-xl shadow-md hover:shadow-lg transition flex items-center gap-2 shrink-0">
           <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path></svg>
           Report New Defect
         </button>
@@ -463,13 +471,13 @@
         </div>
         <div class="flex items-center gap-2 self-end sm:self-auto shrink-0">
           <button type="button" data-desktop-notif-btn onclick="requestDesktopNotificationPermission()" class="hidden px-3 py-1 rounded-lg bg-emerald-700 hover:bg-emerald-800 text-[11px] font-bold text-white transition shrink-0 min-h-0">Enable Pop-up Alerts</button>
-          <button type="button" onclick="markAllNotificationsRead()" class="px-3 py-1 rounded-lg bg-emerald-950/50 hover:bg-emerald-900/50/70 border border-emerald-700 text-[11px] font-bold text-emerald-200 transition shrink-0 min-h-0">Mark as Read</button>
+          <button type="button" onclick="markAllNotificationsRead()" class="px-3 py-1 rounded-lg bg-emerald-950/50 hover:bg-emerald-900/50 border border-emerald-700 text-[11px] font-bold text-emerald-200 transition shrink-0 min-h-0">Mark as Read</button>
         </div>
       </div>
 
       <!-- Live User Metrics (Clickable Filters) -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <button type="button" id="u-card-total" onclick="filterUserByCard('ALL')" class="text-left bg-slate-900 p-3.5 rounded-xl border border-slate-700 border-t-4 border-t-slate-600 shadow-sm hover:shadow-md hover:bg-emerald-900/50/70 transition flex items-center justify-between cursor-pointer">
+        <button type="button" id="u-card-total" onclick="filterUserByCard('ALL')" class="text-left bg-slate-900 p-3.5 rounded-xl border border-slate-700 border-t-4 border-t-slate-600 shadow-sm hover:shadow-md hover:bg-emerald-900/50 transition flex items-center justify-between cursor-pointer">
           <div>
             <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">Total Submitted</div>
             <div id="u-stat-total" class="font-display text-2xl font-extrabold text-slate-100 mt-0.5">0</div>
@@ -543,7 +551,7 @@
           <h2 class="font-display text-lg sm:text-xl font-extrabold">Submit New Facility Defect Report</h2>
           <p class="text-xs text-emerald-100/85">Specify building wing, room, equipment, safety hazards, and photo evidence for accurate Decision Tree routing.</p>
         </div>
-        <button type="button" onclick="switchAppTab('user-reports')" class="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-white/10 hover:bg-emerald-900/50/70/20 border border-white/15 text-xs font-semibold text-white transition">
+        <button type="button" onclick="switchAppTab('user-reports')" class="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-white transition">
           Back to My Reports
         </button>
       </div>
@@ -562,7 +570,6 @@
                 <label for="input-building" class="block text-[11px] font-bold uppercase tracking-wider text-slate-200 mb-1">Building / Campus Wing *</label>
                 <select id="input-building" required onchange="updateSubmitDecisionTreePreview()" class="w-full px-2.5 py-1.5 text-xs bg-slate-800/90 border border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 focus:outline-none">
                   <option value="Main Academic Building">Main Academic Building</option>
-                  <option value="Science &amp; Engineering Hall">Science &amp; Engineering Hall</option>
                   <option value="Computer &amp; IT Lab Wing">Computer &amp; IT Lab Wing</option>
                   <option value="Library Building">Library Building</option>
                   <option value="Administration &amp; Registrar">Administration &amp; Registrar</option>
@@ -576,7 +583,7 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label for="input-category" class="block text-[11px] font-bold uppercase tracking-wider text-slate-200 mb-1">Issue Category *</label>
                 <select id="input-category" required onchange="updateSubmitDecisionTreePreview()" class="w-full px-2.5 py-1.5 text-xs bg-slate-800/90 border border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 focus:outline-none">
@@ -597,43 +604,11 @@
                   <option value="High">High — Urgent</option>
                 </select>
               </div>
-              <div>
-                <label for="input-impact" class="block text-[11px] font-bold uppercase tracking-wider text-slate-200 mb-1">Area Impact *</label>
-                <select id="input-impact" onchange="updateSubmitDecisionTreePreview()" class="w-full px-2.5 py-1.5 text-xs bg-slate-800/90 border border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 focus:outline-none">
-                  <option value="Single Desk / Fixture">Single Desk / Fixture</option>
-                  <option value="Entire Classroom / Lab" selected>Entire Classroom / Lab</option>
-                  <option value="Hallway / Shared Facility">Hallway / Shared Facility</option>
-                  <option value="Building-Wide / Safety">Building-Wide / Safety</option>
-                </select>
-              </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label for="input-asset" class="block text-[11px] font-bold uppercase tracking-wider text-slate-200 mb-1">Specific Equipment / Item (Optional)</label>
-                <input type="text" id="input-asset" maxlength="60" oninput="updateSubmitDecisionTreePreview()" placeholder="e.g., Split-Type AC #2, Projector, Faucet" class="w-full px-2.5 py-1.5 text-xs bg-slate-800/90 border border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 focus:outline-none">
-              </div>
-              <div>
-                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-200 mb-1">Safety Hazard Indicators (Check all that apply)</label>
-                <div class="grid grid-cols-2 gap-1.5 bg-slate-800/90 border border-slate-700 rounded-xl p-2 text-[11px]">
-                  <label class="flex items-center gap-1.5 cursor-pointer font-medium text-slate-200">
-                    <input type="checkbox" name="hazard-flag" value="Sparks / Exposed Wire" onchange="updateSubmitDecisionTreePreview()" class="rounded text-emerald-600 min-h-0">
-                    <span>Exposed Wire / Sparks</span>
-                  </label>
-                  <label class="flex items-center gap-1.5 cursor-pointer font-medium text-slate-200">
-                    <input type="checkbox" name="hazard-flag" value="Water Leak / Flooding" onchange="updateSubmitDecisionTreePreview()" class="rounded text-emerald-600 min-h-0">
-                    <span>Water Leak / Flood</span>
-                  </label>
-                  <label class="flex items-center gap-1.5 cursor-pointer font-medium text-slate-200">
-                    <input type="checkbox" name="hazard-flag" value="Equipment Not Working" onchange="updateSubmitDecisionTreePreview()" class="rounded text-emerald-600 min-h-0">
-                    <span>Not Working / Dead</span>
-                  </label>
-                  <label class="flex items-center gap-1.5 cursor-pointer font-medium text-slate-200">
-                    <input type="checkbox" name="hazard-flag" value="Broken Glass / Structural" onchange="updateSubmitDecisionTreePreview()" class="rounded text-emerald-600 min-h-0">
-                    <span>Structural / Glass</span>
-                  </label>
-                </div>
-              </div>
+            <div>
+              <label for="input-asset" class="block text-[11px] font-bold uppercase tracking-wider text-slate-200 mb-1">Specific Equipment / Item (Optional)</label>
+              <input type="text" id="input-asset" maxlength="60" oninput="updateSubmitDecisionTreePreview()" placeholder="e.g., Split-Type AC #2, Projector, Faucet" class="w-full px-2.5 py-1.5 text-xs bg-slate-800/90 border border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 focus:outline-none">
             </div>
 
             <div>
@@ -745,12 +720,12 @@
         <div>
           <div class="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-widest font-bold text-emerald-300 bg-emerald-950/90 px-2.5 py-0.5 rounded-full border border-emerald-700/60 mb-1.5">
             <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span>
-            Administrative Control
+            <span id="admin-portal-kicker">Administrative Control</span>
           </div>
-          <h1 class="font-display text-lg sm:text-xl font-extrabold tracking-tight">Facility Admin Dispatch Center</h1>
+          <h1 id="admin-portal-title" class="font-display text-lg sm:text-xl font-extrabold tracking-tight">Facility Admin Dispatch Center</h1>
           <p class="text-xs text-slate-300/90 mt-0.5">Manage reported defects, inspect photos, update statuses, set urgency, and assign technicians campus-wide.</p>
         </div>
-        <button type="button" onclick="refreshTickets(true)" class="bg-white/10 hover:bg-emerald-900/50/70/15 border border-white/15 text-white text-xs font-semibold px-4 py-2 rounded-xl transition flex items-center gap-2 shrink-0">
+        <button type="button" onclick="refreshTickets(true)" class="bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-semibold px-4 py-2 rounded-xl transition flex items-center gap-2 shrink-0">
           <svg class="w-4 h-4 text-emerald-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
           Sync Database
         </button>
@@ -769,13 +744,13 @@
         </div>
         <div class="flex items-center gap-2 self-end sm:self-auto shrink-0">
           <button type="button" data-desktop-notif-btn onclick="requestDesktopNotificationPermission()" class="hidden px-3 py-1 rounded-lg bg-amber-700 hover:bg-amber-800 text-[11px] font-bold text-white transition shrink-0 min-h-0">Enable Pop-up Alerts</button>
-          <button type="button" onclick="markAllNotificationsRead()" class="px-3 py-1 rounded-lg bg-amber-950/50 hover:bg-emerald-900/50/70 border border-amber-700 text-[11px] font-bold text-amber-100 transition shrink-0 min-h-0">Mark as Read</button>
+          <button type="button" onclick="markAllNotificationsRead()" class="px-3 py-1 rounded-lg bg-amber-950/50 hover:bg-emerald-900/50 border border-amber-700 text-[11px] font-bold text-amber-100 transition shrink-0 min-h-0">Mark as Read</button>
         </div>
       </div>
 
       <!-- Admin Overview Cards (Clickable Filters) -->
       <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        <button type="button" id="a-card-total" onclick="filterAdminByCard('ALL')" class="text-left bg-slate-900 p-3.5 rounded-xl border border-slate-700 border-t-4 border-t-slate-700 shadow-sm hover:shadow-md hover:bg-emerald-900/50/70 transition flex items-center justify-between cursor-pointer">
+        <button type="button" id="a-card-total" onclick="filterAdminByCard('ALL')" class="text-left bg-slate-900 p-3.5 rounded-xl border border-slate-700 border-t-4 border-t-slate-700 shadow-sm hover:shadow-md hover:bg-emerald-900/50 transition flex items-center justify-between cursor-pointer">
           <div>
             <div class="text-[10px] font-bold text-slate-400 uppercase tracking-wider">All System Reports</div>
             <div id="a-stat-total" class="font-display text-2xl font-extrabold text-slate-100 mt-0.5">0</div>
@@ -882,7 +857,7 @@
           <h1 id="maint-portal-title" class="font-display text-lg sm:text-xl font-extrabold tracking-tight">My Assigned Repair Queue</h1>
           <p class="text-xs text-teal-100/85 mt-0.5">Showing only defects approved and assigned to your technician unit. Update work status or mark resolved once fixed.</p>
         </div>
-        <button type="button" onclick="refreshTickets(true)" class="bg-white/10 hover:bg-emerald-900/50/70/15 border border-white/15 text-white text-xs font-semibold px-4 py-2 rounded-xl transition flex items-center gap-2 shrink-0">
+        <button type="button" onclick="refreshTickets(true)" class="bg-white/10 hover:bg-white/15 border border-white/15 text-white text-xs font-semibold px-4 py-2 rounded-xl transition flex items-center gap-2 shrink-0">
           <svg class="w-4 h-4 text-teal-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
           Sync My Queue
         </button>
@@ -901,7 +876,7 @@
         </div>
         <div class="flex items-center gap-2 self-end sm:self-auto shrink-0">
           <button type="button" data-desktop-notif-btn onclick="requestDesktopNotificationPermission()" class="hidden px-3 py-1 rounded-lg bg-teal-700 hover:bg-teal-800 text-[11px] font-bold text-white transition shrink-0 min-h-0">Enable Pop-up Alerts</button>
-          <button type="button" onclick="markAllNotificationsRead()" class="px-3 py-1 rounded-lg bg-teal-950/50 hover:bg-emerald-900/50/70 border border-teal-700 text-[11px] font-bold text-teal-100 transition shrink-0 min-h-0">Mark as Read</button>
+          <button type="button" onclick="markAllNotificationsRead()" class="px-3 py-1 rounded-lg bg-teal-950/50 hover:bg-emerald-900/50 border border-teal-700 text-[11px] font-bold text-teal-100 transition shrink-0 min-h-0">Mark as Read</button>
         </div>
       </div>
 
@@ -1143,6 +1118,19 @@
       }
     }
 
+    function fillLoginCredentials(email, password) {
+      const emailEl = document.getElementById('login-email');
+      const pwEl = document.getElementById('login-password');
+      if (emailEl) emailEl.value = email;
+      if (pwEl) pwEl.value = password;
+      document.getElementById('login-error-msg')?.classList.add('hidden');
+      pwEl?.focus();
+    }
+
+    function isDispatchRole(role) {
+      return role === 'Admin' || role === 'Utility Head';
+    }
+
     function isMaintenanceRole(role) {
       return role === 'Maintenance 1' || role === 'Maintenance 2' || role === 'Maintenance 3';
     }
@@ -1152,7 +1140,7 @@
       const codeWrapper = document.getElementById('admin-code-wrapper');
       const codeInput = document.getElementById('reg-admin-code');
 
-      if (role === 'Admin' || isMaintenanceRole(role)) {
+      if (isDispatchRole(role) || isMaintenanceRole(role)) {
         codeWrapper.classList.remove('hidden');
         codeInput.required = true;
       } else {
@@ -1368,7 +1356,7 @@
       if (unreadCount > 0 && currentUser) {
         const latest = unread[0];
         const summaryTitle = unreadCount > 1 ? `${latest.title} (+${unreadCount - 1} more)` : latest.title;
-        if (currentUser.role === 'Admin' && adminBanner) {
+        if (isDispatchRole(currentUser.role) && adminBanner) {
           document.getElementById('admin-notif-banner-title').innerText = summaryTitle;
           document.getElementById('admin-notif-banner-msg').innerText = latest.message;
           adminBanner.classList.remove('hidden');
@@ -1604,7 +1592,7 @@
 
     function renderActiveList() {
       if (!currentUser) return;
-      if (currentUser.role === 'Admin') {
+      if (isDispatchRole(currentUser.role)) {
         renderAdminTickets();
       } else if (isMaintenanceRole(currentUser.role)) {
         renderMaintTickets();
@@ -1624,14 +1612,31 @@
       const maintNavGroup = document.getElementById('nav-maint-group');
       const portalBadge = document.getElementById('portal-badge');
       const roleBadge = document.getElementById('header-user-role');
+      const navAdminDispatch = document.getElementById('nav-admin-dispatch');
+      const adminKicker = document.getElementById('admin-portal-kicker');
+      const adminTitle = document.getElementById('admin-portal-title');
 
-      if (currentUser.role === 'Admin') {
+      if (isDispatchRole(currentUser.role)) {
+        const isUtilityHead = currentUser.role === 'Utility Head';
         userNavGroup.classList.add('hidden');
         maintNavGroup?.classList.add('hidden');
         adminNavGroup.classList.remove('hidden');
-        portalBadge.innerText = 'Admin Portal';
-        portalBadge.className = 'text-[10px] text-purple-300 font-semibold tracking-wider uppercase';
-        roleBadge.className = 'inline-block text-[10px] font-semibold text-purple-200 bg-purple-950/90 px-2 py-0.5 rounded-md border border-purple-700/80 mt-0.5';
+        portalBadge.innerText = isUtilityHead ? 'Utility Head Portal' : 'Admin Portal';
+        portalBadge.className = isUtilityHead
+          ? 'text-[10px] text-indigo-300 font-semibold tracking-wider uppercase'
+          : 'text-[10px] text-purple-300 font-semibold tracking-wider uppercase';
+        roleBadge.className = isUtilityHead
+          ? 'inline-block text-[10px] font-semibold text-indigo-200 bg-indigo-950/90 px-2 py-0.5 rounded-md border border-indigo-700/80 mt-0.5'
+          : 'inline-block text-[10px] font-semibold text-purple-200 bg-purple-950/90 px-2 py-0.5 rounded-md border border-purple-700/80 mt-0.5';
+        if (navAdminDispatch) {
+          navAdminDispatch.innerText = isUtilityHead ? 'Utility Head Dispatch' : 'Admin Dispatch Center';
+        }
+        if (adminKicker) {
+          adminKicker.innerText = isUtilityHead ? 'Utility Head Operations' : 'Administrative Control';
+        }
+        if (adminTitle) {
+          adminTitle.innerText = isUtilityHead ? 'Utility Head Operations & Dispatch Center' : 'Facility Admin Dispatch Center';
+        }
         switchAppTab('admin-dispatch');
       } else if (isMaintenanceRole(currentUser.role)) {
         userNavGroup.classList.add('hidden');
@@ -1658,7 +1663,7 @@
 
     function handleLogoClick() {
       if (!currentUser) return;
-      if (currentUser.role === 'Admin') {
+      if (isDispatchRole(currentUser.role)) {
         switchAppTab('admin-dispatch');
       } else if (isMaintenanceRole(currentUser.role)) {
         switchAppTab('maint-tasks');
@@ -1810,19 +1815,12 @@
       const room = (document.getElementById('input-location')?.value || '').trim();
       const category = document.getElementById('input-category')?.value || '';
       const urgency = document.getElementById('input-urgency')?.value || 'Medium';
-      const impact = (document.getElementById('input-impact')?.value || '').trim();
       const asset = (document.getElementById('input-asset')?.value || '').trim();
       const baseDesc = (document.getElementById('input-description')?.value || '').trim();
-      const hazards = Array.from(document.querySelectorAll('input[name="hazard-flag"]:checked')).map(el => el.value);
 
       const combinedLocation = building && room ? `${building} — ${room}` : (room || building);
-      const metaParts = [];
-      if (asset) metaParts.push(`Equipment: ${asset}`);
-      if (impact) metaParts.push(`Impact: ${impact}`);
-      if (hazards.length > 0) metaParts.push(`Hazards: ${hazards.join(', ')}`);
-
-      const combinedDescription = metaParts.length > 0
-        ? `${baseDesc}\n[${metaParts.join(' | ')}]`
+      const combinedDescription = asset
+        ? `${baseDesc}\n[Equipment: ${asset}]`
         : baseDesc;
 
       return {
@@ -2013,11 +2011,12 @@
 
     // FULL REPORT DETAILS MODAL
     function openDetailsModal(id) {
-      const t = tickets.find(item => item.id === id);
+      const tIndex = tickets.findIndex(item => item.id === id);
+      const t = tIndex >= 0 ? tickets[tIndex] : null;
       if (!t) return;
       const pred = getTicketPrediction(t);
       const safeImg = isSafeDataImageUrl(t.image_data) ? t.image_data : '';
-      document.getElementById('detail-id').innerText = t.id;
+      document.getElementById('detail-id').innerText = `#${tIndex + 1} · ${t.id}`;
       document.getElementById('ticket-details-body').innerHTML = `
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <div class="bg-slate-800/90 p-3 rounded-xl border border-slate-700">
@@ -2278,14 +2277,18 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-800 text-xs">
-              ${filtered.map(t => {
+              ${filtered.map((t, idx) => {
+                const reqNumber = idx + 1;
                 const assignedTo = t.assigned_to || 'Unassigned';
                 const pred = getTicketPrediction(t);
                 const canEdit = t.status === 'Pending';
                 return `
                   <tr class="odd:bg-slate-900 even:bg-slate-800/55 hover:bg-emerald-950/50 transition align-top">
                     <td class="px-2.5 py-2 whitespace-nowrap">
-                      <span class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-[11px] font-mono font-bold text-slate-100">${escapeHTML(t.id)}</span>
+                      <div class="flex items-center gap-1.5">
+                        <span class="px-1.5 py-0.5 rounded bg-emerald-600/90 text-white text-[10px] font-extrabold">#${reqNumber}</span>
+                        <span class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-[11px] font-mono font-bold text-slate-100">${escapeHTML(t.id)}</span>
+                      </div>
                       <div class="text-[10px] text-slate-400 mt-1">${escapeHTML(formatTimestamp(t.created_at))}</div>
                     </td>
                     <td class="px-2.5 py-2 whitespace-nowrap">${renderPictureCell(t)}</td>
@@ -2406,7 +2409,8 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-800 text-xs">
-              ${filtered.map(t => {
+              ${filtered.map((t, idx) => {
+                const reqNumber = idx + 1;
                 const currentAssigned = t.assigned_to || 'Unassigned';
                 const pred = getTicketPrediction(t);
                 const staffOptions = ASSIGNABLE_STAFF.map(staff =>
@@ -2416,7 +2420,10 @@
                 return `
                   <tr class="odd:bg-slate-900 even:bg-slate-800/55 hover:bg-emerald-950/50 transition align-top">
                     <td class="px-2.5 py-2 whitespace-nowrap">
-                      <span class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-[11px] font-mono font-bold text-slate-100">${escapeHTML(t.id)}</span>
+                      <div class="flex items-center gap-1.5">
+                        <span class="px-1.5 py-0.5 rounded bg-emerald-600/90 text-white text-[10px] font-extrabold">#${reqNumber}</span>
+                        <span class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-[11px] font-mono font-bold text-slate-100">${escapeHTML(t.id)}</span>
+                      </div>
                       <div class="text-[10px] text-slate-400 mt-1">${escapeHTML(formatTimestamp(t.created_at))}</div>
                     </td>
                     <td class="px-2.5 py-2 whitespace-nowrap">${renderPictureCell(t)}</td>
@@ -2542,12 +2549,16 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-800 text-xs">
-              ${filtered.map(t => {
+              ${filtered.map((t, idx) => {
+                const reqNumber = idx + 1;
                 const pred = getTicketPrediction(t);
                 return `
                   <tr class="odd:bg-slate-900 even:bg-slate-800/55 hover:bg-teal-950/50 transition align-top">
                     <td class="px-2.5 py-2 whitespace-nowrap">
-                      <span class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-[11px] font-mono font-bold text-slate-100">${escapeHTML(t.id)}</span>
+                      <div class="flex items-center gap-1.5">
+                        <span class="px-1.5 py-0.5 rounded bg-teal-600/90 text-white text-[10px] font-extrabold">#${reqNumber}</span>
+                        <span class="px-2 py-0.5 rounded-md bg-slate-900 border border-slate-700 text-[11px] font-mono font-bold text-slate-100">${escapeHTML(t.id)}</span>
+                      </div>
                       <div class="text-[10px] text-slate-400 mt-1">${escapeHTML(formatTimestamp(t.created_at))}</div>
                     </td>
                     <td class="px-2.5 py-2 whitespace-nowrap">${renderPictureCell(t)}</td>
@@ -2699,7 +2710,7 @@
     function getStatusBadge(status) {
       if (status === 'Resolved') return `<span class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold bg-emerald-950/50 text-emerald-200 border border-emerald-700/70 rounded-xl"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>Resolved</span>`;
       if (status === 'In Progress') return `<span class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold bg-blue-950/50 text-blue-200 border border-blue-700/70 rounded-xl"><span class="w-2 h-2 rounded-full bg-blue-500"></span>In Progress</span>`;
-      return `<span class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold bg-amber-950/50 text-amber-800 border border-amber-700/70 rounded-xl"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Pending</span>`;
+      return `<span class="inline-flex items-center gap-1.5 px-3 py-1 text-xs font-bold bg-amber-950/50 text-amber-200 border border-amber-700/70 rounded-xl"><span class="w-2 h-2 rounded-full bg-amber-500"></span>Pending</span>`;
     }
 
     // TOAST NOTIFICATIONS
