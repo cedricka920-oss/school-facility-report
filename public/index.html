@@ -55,7 +55,7 @@
     }
   </style>
 </head>
-<body class="h-full flex flex-col font-sans text-slate-800 bg-gradient-to-br from-emerald-100/50 via-slate-100 to-teal-100/45 antialiased selection:bg-emerald-500 selection:text-white">
+<body class="h-full flex flex-col font-sans text-slate-800 bg-gradient-to-br from-slate-200 via-emerald-100/60 to-teal-100/70 antialiased selection:bg-emerald-500 selection:text-white">
 
   <!-- AMBIENT TOP ACCENT -->
   <div class="pointer-events-none fixed inset-x-0 top-0 h-80 bg-gradient-to-b from-emerald-500/[0.10] via-teal-500/[0.04] to-transparent -z-10"></div>
@@ -139,6 +139,20 @@
           <button id="edit-save-btn" type="submit" class="px-5 py-2 text-xs font-semibold text-white bg-emerald-600 hover:bg-emerald-700 disabled:opacity-60 rounded-xl transition shadow-sm">Save Changes</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- FULL TICKET DETAILS MODAL -->
+  <div id="ticket-details-modal" onclick="closeDetailsModal(event)" class="fixed inset-0 bg-slate-950/75 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden overflow-y-auto">
+    <div class="bg-slate-100 rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-300 overflow-hidden my-auto" onclick="event.stopPropagation()">
+      <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-emerald-900 px-5 py-3.5 text-white flex items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5">
+          <span id="detail-id" class="px-2.5 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/30 text-xs font-mono font-bold text-emerald-200">REP-0000</span>
+          <h3 class="font-display text-base font-bold">Full Facility Report Details</h3>
+        </div>
+        <button type="button" onclick="closeDetailsModal()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition min-h-0">Close</button>
+      </div>
+      <div id="ticket-details-body" class="p-4 sm:p-5 space-y-3 text-xs"></div>
     </div>
   </div>
 
@@ -323,7 +337,7 @@
 
   <!-- APPLICATION NAVIGATION HEADER -->
   <header class="bg-slate-950/95 backdrop-blur-md text-white shadow-lg shadow-slate-950/10 sticky top-0 z-40 border-b border-slate-800/80">
-    <div class="max-w-[1440px] mx-auto px-3 sm:px-5 py-2.5 flex flex-col sm:flex-row flex-wrap justify-between items-stretch sm:items-center gap-2.5">
+    <div class="max-w-full mx-auto px-3 sm:px-5 py-2 flex flex-col sm:flex-row flex-wrap justify-between items-stretch sm:items-center gap-2">
       
       <!-- Brand Logo -->
       <div class="flex items-center space-x-3 cursor-pointer group" onclick="handleLogoClick()">
@@ -413,7 +427,7 @@
   </header>
 
   <!-- MAIN APPLICATION CONTENT -->
-  <main class="max-w-[1440px] mx-auto w-full px-3 sm:px-5 py-4 flex-1">
+  <main class="max-w-full mx-auto w-full px-3 sm:px-5 py-3 flex-1">
 
     <!-- USER VIEW 1: MY SUBMITTED REPORTS -->
     <section id="screen-user-reports" class="space-y-3.5">
@@ -519,52 +533,152 @@
 
     </section>
 
-    <!-- USER VIEW 2: REPORT NEW DEFECT FORM -->
-    <section id="screen-user-submit" class="hidden max-w-3xl mx-auto">
-      <div class="bg-slate-50/95 rounded-2xl shadow-md border border-slate-200 overflow-hidden">
-        <div class="bg-gradient-to-r from-emerald-900 to-teal-800 px-5 sm:px-6 py-4 text-white">
-          <div class="text-[10px] uppercase tracking-widest font-bold text-emerald-300 mb-0.5">Maintenance Request</div>
-          <h2 class="font-display text-lg font-bold">Submit New Facility Defect Report</h2>
-          <p class="text-xs text-emerald-100/85 mt-0.5">Provide clear location details and optional photo evidence for faster technician dispatch.</p>
+    <!-- USER VIEW 2: DETAILED REPORT DEFECT FORM (FULL-WIDTH 2-COLUMN LAYOUT) -->
+    <section id="screen-user-submit" class="hidden space-y-3">
+      <div class="bg-gradient-to-r from-slate-900 via-emerald-900 to-teal-900 rounded-2xl px-4 sm:px-5 py-3.5 text-white shadow-md border border-emerald-700/40 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div>
+          <div class="text-[10px] uppercase tracking-widest font-bold text-emerald-300">Detailed Incident Intake</div>
+          <h2 class="font-display text-lg sm:text-xl font-extrabold">Submit New Facility Defect Report</h2>
+          <p class="text-xs text-emerald-100/85">Specify building wing, room, equipment, safety hazards, and photo evidence for accurate Decision Tree routing.</p>
+        </div>
+        <button type="button" onclick="switchAppTab('user-reports')" class="self-start sm:self-auto px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 border border-white/15 text-xs font-semibold text-white transition">
+          Back to My Reports
+        </button>
+      </div>
+
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-3.5 items-start">
+        <!-- Left: Structured Detailed Form -->
+        <div class="lg:col-span-7 bg-slate-100 rounded-2xl shadow-md border border-slate-300/90 overflow-hidden">
+          <div class="px-4 py-2.5 bg-slate-200/80 border-b border-slate-300/80 flex items-center justify-between">
+            <span class="text-xs font-bold text-slate-800 uppercase tracking-wider">Report Details Form</span>
+            <span class="text-[11px] text-slate-600 font-medium">* Required fields</span>
+          </div>
+
+          <form id="report-form" onsubmit="handleTicketSubmit(event)" class="p-4 sm:p-5 space-y-3.5">
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="input-building" class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Building / Campus Wing *</label>
+                <select id="input-building" required onchange="updateSubmitDecisionTreePreview()" class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 focus:outline-none">
+                  <option value="Main Academic Building">Main Academic Building</option>
+                  <option value="Science &amp; Engineering Hall">Science &amp; Engineering Hall</option>
+                  <option value="Computer &amp; IT Lab Wing">Computer &amp; IT Lab Wing</option>
+                  <option value="Library Building">Library Building</option>
+                  <option value="Administration &amp; Registrar">Administration &amp; Registrar</option>
+                  <option value="Student Restrooms / CR">Student Restrooms / CR</option>
+                  <option value="Canteen &amp; Campus Grounds">Canteen &amp; Campus Grounds</option>
+                </select>
+              </div>
+              <div>
+                <label for="input-location" class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Floor / Room / Specific Area *</label>
+                <input type="text" id="input-location" maxlength="80" required oninput="updateSubmitDecisionTreePreview()" placeholder="e.g., 2nd Floor - Room 204" class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 focus:outline-none">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div>
+                <label for="input-category" class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Issue Category *</label>
+                <select id="input-category" required onchange="updateSubmitDecisionTreePreview()" class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 focus:outline-none">
+                  <option value="Air Conditioning / HVAC">Air Conditioning / HVAC</option>
+                  <option value="Electrical / Lighting">Electrical / Lighting</option>
+                  <option value="Plumbing / Water">Plumbing / Water</option>
+                  <option value="Structural / Furniture">Structural / Furniture</option>
+                  <option value="Sanitation / Cleaning">Sanitation / Cleaning</option>
+                  <option value="IT / Projector Hardware">IT / Projector Hardware</option>
+                  <option value="Library">Library</option>
+                </select>
+              </div>
+              <div>
+                <label for="input-urgency" class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Perceived Urgency *</label>
+                <select id="input-urgency" required onchange="updateSubmitDecisionTreePreview()" class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 focus:outline-none">
+                  <option value="Low">Low — Minor</option>
+                  <option value="Medium" selected>Medium — Normal</option>
+                  <option value="High">High — Urgent</option>
+                </select>
+              </div>
+              <div>
+                <label for="input-impact" class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Area Impact *</label>
+                <select id="input-impact" onchange="updateSubmitDecisionTreePreview()" class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 focus:outline-none">
+                  <option value="Single Desk / Fixture">Single Desk / Fixture</option>
+                  <option value="Entire Classroom / Lab" selected>Entire Classroom / Lab</option>
+                  <option value="Hallway / Shared Facility">Hallway / Shared Facility</option>
+                  <option value="Building-Wide / Safety">Building-Wide / Safety</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="input-asset" class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Specific Equipment / Item (Optional)</label>
+                <input type="text" id="input-asset" maxlength="60" oninput="updateSubmitDecisionTreePreview()" placeholder="e.g., Split-Type AC #2, Projector, Faucet" class="w-full px-3 py-2 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Safety Hazard Indicators (Check all that apply)</label>
+                <div class="grid grid-cols-2 gap-1.5 bg-white border border-slate-300 rounded-xl p-2 text-[11px]">
+                  <label class="flex items-center gap-1.5 cursor-pointer font-medium text-slate-700">
+                    <input type="checkbox" name="hazard-flag" value="Sparks / Exposed Wire" onchange="updateSubmitDecisionTreePreview()" class="rounded text-emerald-600 min-h-0">
+                    <span>Exposed Wire / Sparks</span>
+                  </label>
+                  <label class="flex items-center gap-1.5 cursor-pointer font-medium text-slate-700">
+                    <input type="checkbox" name="hazard-flag" value="Water Leak / Flooding" onchange="updateSubmitDecisionTreePreview()" class="rounded text-emerald-600 min-h-0">
+                    <span>Water Leak / Flood</span>
+                  </label>
+                  <label class="flex items-center gap-1.5 cursor-pointer font-medium text-slate-700">
+                    <input type="checkbox" name="hazard-flag" value="Equipment Not Working" onchange="updateSubmitDecisionTreePreview()" class="rounded text-emerald-600 min-h-0">
+                    <span>Not Working / Dead</span>
+                  </label>
+                  <label class="flex items-center gap-1.5 cursor-pointer font-medium text-slate-700">
+                    <input type="checkbox" name="hazard-flag" value="Broken Glass / Structural" onchange="updateSubmitDecisionTreePreview()" class="rounded text-emerald-600 min-h-0">
+                    <span>Structural / Glass</span>
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="input-description" class="block text-[11px] font-bold uppercase tracking-wider text-slate-700">Detailed Issue Description *</label>
+                <span id="input-desc-count" class="text-[10px] font-mono text-slate-500">0 / 850</span>
+              </div>
+              <textarea id="input-description" required rows="3" maxlength="850" oninput="updateSubmitDecisionTreePreview()" placeholder="Describe exact symptoms, exact spot inside the room, and when it started (e.g., Water is leaking from the ceiling AC unit directly above the front whiteboard since 8:00 AM)." class="w-full px-3.5 py-2.5 text-xs sm:text-sm bg-white border border-slate-300 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 focus:outline-none"></textarea>
+            </div>
+
+            <!-- IMAGE ATTACHMENT DROPZONE -->
+            <div>
+              <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-700 mb-1">Attach Photo Evidence (Optional · Max 2 MB)</label>
+              <label for="input-image" class="flex items-center justify-center gap-3 p-3.5 rounded-xl border-2 border-dashed border-slate-300 hover:border-emerald-500 bg-emerald-50/50 hover:bg-emerald-100/50 cursor-pointer transition">
+                <div class="w-9 h-9 rounded-lg bg-emerald-600 text-white flex items-center justify-center shrink-0">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                </div>
+                <div class="text-xs text-left">
+                  <div class="font-bold text-slate-800">Click to upload photo evidence</div>
+                  <div class="text-[11px] text-slate-600">JPG, PNG, or WebP · Helps technicians diagnose faster</div>
+                </div>
+                <input type="file" id="input-image" accept="image/jpeg,image/png,image/webp" onchange="previewImageAttachment(event)" class="sr-only">
+              </label>
+              <div id="image-preview-container" class="mt-2.5 hidden">
+                <div class="relative inline-flex items-center gap-3 border border-slate-300 rounded-xl overflow-hidden bg-white p-2 pr-10 shadow-sm">
+                  <img id="image-preview" src="" alt="Attachment Preview" class="h-20 w-24 object-cover rounded-lg">
+                  <div class="text-xs">
+                    <div class="font-semibold text-slate-800">Photo attached</div>
+                    <div id="image-preview-meta" class="text-[11px] text-slate-500">Ready to upload</div>
+                  </div>
+                  <button type="button" onclick="removeImageAttachment()" title="Remove photo" class="absolute top-2 right-2 bg-slate-900/80 text-white rounded-full p-1.5 hover:bg-red-600 transition min-h-0">
+                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="flex justify-end gap-2.5 pt-3 border-t border-slate-300/80">
+              <button type="button" onclick="switchAppTab('user-reports')" class="px-4 py-2 text-xs font-semibold text-slate-700 bg-slate-200 hover:bg-slate-300 rounded-xl transition">Cancel</button>
+              <button id="submit-report-btn" type="submit" class="px-5 py-2 text-xs font-bold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 disabled:opacity-60 rounded-xl shadow-md shadow-emerald-600/20 transition">Submit Detailed Report</button>
+            </div>
+          </form>
         </div>
 
-        <form id="report-form" onsubmit="handleTicketSubmit(event)" class="p-5 sm:p-6 space-y-4">
-          
-          <div>
-            <label for="input-location" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Building &amp; Room Location *</label>
-            <input type="text" id="input-location" maxlength="120" required oninput="updateSubmitDecisionTreePreview()" placeholder="e.g., Science Hall - Room 204" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:bg-white focus:outline-none transition">
-          </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label for="input-category" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Issue Category *</label>
-              <select id="input-category" required onchange="updateSubmitDecisionTreePreview()" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:bg-white focus:outline-none transition">
-                <option value="Air Conditioning / HVAC">Air Conditioning / HVAC</option>
-                <option value="Electrical / Lighting">Electrical / Lighting</option>
-                <option value="Plumbing / Water">Plumbing / Water</option>
-                <option value="Structural / Furniture">Structural / Furniture</option>
-                <option value="Sanitation / Cleaning">Sanitation / Cleaning</option>
-                <option value="IT / Projector Hardware">IT / Projector Hardware</option>
-                <option value="Library">Library</option>
-              </select>
-            </div>
-            <div>
-              <label for="input-urgency" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Perceived Urgency *</label>
-              <select id="input-urgency" required onchange="updateSubmitDecisionTreePreview()" class="w-full px-4 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:bg-white focus:outline-none transition">
-                <option value="Low">Low - Minor inconvenience</option>
-                <option value="Medium" selected>Medium - Normal repair</option>
-                <option value="High">High - Urgent / Safety Hazard</option>
-              </select>
-            </div>
-          </div>
-
-          <div>
-            <label for="input-description" class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Issue Description *</label>
-            <textarea id="input-description" required rows="4" maxlength="1000" oninput="updateSubmitDecisionTreePreview()" placeholder="What happened? Where exactly is it? When did you notice it? (e.g., Water is leaking from the ceiling AC unit near the whiteboard.)" class="w-full px-4 py-3 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:bg-white focus:outline-none transition"></textarea>
-          </div>
-
-          <!-- DECISION TREE LIVE PREDICTION PREVIEW -->
-          <div id="submit-dt-preview" class="rounded-2xl bg-gradient-to-br from-slate-900 to-emerald-950 text-white p-4 border border-emerald-700/40 shadow-sm space-y-2.5">
+        <!-- Right: Decision Tree Live Diagnostic & Routing Sidebar (fills horizontal space meaningfully) -->
+        <div class="lg:col-span-5 space-y-3.5">
+          <div id="submit-dt-preview" class="rounded-2xl bg-gradient-to-br from-slate-950 via-slate-900 to-emerald-950 text-white p-4 border border-emerald-700/40 shadow-md space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div class="flex items-center gap-2">
                 <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/30 text-[10px] font-bold uppercase tracking-wider text-emerald-300">Decision Tree Algorithm</span>
@@ -572,54 +686,53 @@
               </div>
               <button type="button" onclick="applyDecisionTreeUrgency()" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-[11px] font-bold text-white transition min-h-0">Apply Predicted Priority</button>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
-              <div class="bg-white/10 rounded-xl px-3 py-2">
+
+            <div class="grid grid-cols-3 gap-2 text-xs">
+              <div class="bg-white/10 rounded-xl px-2.5 py-2 border border-white/10">
                 <div class="text-[10px] uppercase tracking-wider text-slate-300">Predicted Priority</div>
                 <div id="dt-preview-urgency" class="font-bold text-sm text-emerald-300 mt-0.5">Low</div>
               </div>
-              <div class="bg-white/10 rounded-xl px-3 py-2">
+              <div class="bg-white/10 rounded-xl px-2.5 py-2 border border-white/10">
                 <div class="text-[10px] uppercase tracking-wider text-slate-300">Recommended Tech</div>
-                <div id="dt-preview-staff" class="font-bold text-xs text-white mt-0.5">Maintenance 1</div>
+                <div id="dt-preview-staff" class="font-bold text-[11px] text-white mt-0.5 leading-snug">Maintenance 1</div>
               </div>
-              <div class="bg-white/10 rounded-xl px-3 py-2">
-                <div class="text-[10px] uppercase tracking-wider text-slate-300">Target Response SLA</div>
+              <div class="bg-white/10 rounded-xl px-2.5 py-2 border border-white/10">
+                <div class="text-[10px] uppercase tracking-wider text-slate-300">Target SLA</div>
                 <div id="dt-preview-sla" class="font-bold text-sm text-amber-300 mt-0.5">~36 hrs</div>
               </div>
             </div>
-            <div id="dt-preview-path" class="text-[11px] text-slate-300 leading-relaxed font-mono">
-              Tree Path: Safety Hazard = NO → Service Disruption = NO → Routine
+
+            <div class="bg-black/25 rounded-xl p-3 border border-white/10 space-y-2">
+              <div class="text-[10px] uppercase tracking-wider font-bold text-emerald-300">Live Feature Evaluation Nodes</div>
+              <div id="dt-feature-nodes" class="grid grid-cols-2 gap-1.5 text-[11px] font-mono"></div>
+              <div id="dt-preview-path" class="text-[11px] text-slate-200 leading-relaxed font-mono pt-1 border-t border-white/10">
+                Tree Path: Safety Hazard = NO → Service Disruption = NO → Routine
+              </div>
+              <div id="dt-preview-reason" class="text-[11px] text-emerald-200/85"></div>
             </div>
           </div>
 
-          <!-- IMAGE ATTACHMENT DROPZONE -->
-          <div>
-            <label class="block text-xs font-semibold uppercase tracking-wider text-slate-600 mb-1.5">Attach Photo Evidence (Optional)</label>
-            <label for="input-image" class="flex flex-col items-center justify-center gap-2 p-5 rounded-2xl border-2 border-dashed border-slate-200 hover:border-emerald-400 bg-slate-50/70 hover:bg-emerald-50/40 cursor-pointer transition text-center">
-              <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
-                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+          <div class="bg-slate-100 rounded-2xl border border-slate-300 p-4 space-y-2.5 shadow-sm">
+            <div class="text-xs font-bold text-slate-800 uppercase tracking-wider">Maintenance Unit Coverage &amp; Workflow</div>
+            <div class="space-y-1.5 text-xs">
+              <div class="p-2 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
+                <span class="font-bold text-slate-800">Maintenance 1</span>
+                <span class="text-[11px] text-slate-600">Electrical, Lighting &amp; HVAC</span>
               </div>
-              <div class="text-xs font-semibold text-slate-700">Click to choose a photo <span class="text-slate-400 font-normal">(JPG, PNG, WebP · max 2 MB)</span></div>
-              <input type="file" id="input-image" accept="image/jpeg,image/png,image/webp" onchange="previewImageAttachment(event)" class="sr-only">
-            </label>
-            <div id="image-preview-container" class="mt-3 hidden">
-              <div class="relative inline-flex items-center gap-3 border border-slate-200 rounded-2xl overflow-hidden bg-slate-50 p-2 pr-10 shadow-sm">
-                <img id="image-preview" src="" alt="Attachment Preview" class="h-24 w-24 object-cover rounded-xl">
-                <div class="text-xs">
-                  <div class="font-semibold text-slate-800">Photo attached</div>
-                  <div id="image-preview-meta" class="text-[11px] text-slate-500">Ready to upload</div>
-                </div>
-                <button type="button" onclick="removeImageAttachment()" title="Remove photo" class="absolute top-2 right-2 bg-slate-900/80 text-white rounded-full p-1.5 hover:bg-red-600 transition min-h-0">
-                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
-                </button>
+              <div class="p-2 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
+                <span class="font-bold text-slate-800">Maintenance 2</span>
+                <span class="text-[11px] text-slate-600">Plumbing, Water &amp; Sanitation</span>
+              </div>
+              <div class="p-2 rounded-xl bg-white border border-slate-200 flex items-center justify-between">
+                <span class="font-bold text-slate-800">Maintenance 3</span>
+                <span class="text-[11px] text-slate-600">Structural, Furniture, IT &amp; Library</span>
               </div>
             </div>
+            <div class="text-[11px] text-slate-600 bg-emerald-50 border border-emerald-200 rounded-xl p-2.5 leading-relaxed">
+              <strong>Workflow:</strong> Pending Review → Admin Assigns &amp; Approves Technician → Maintenance Repairs Defect → Marked Resolved (Live Notification Sent).
+            </div>
           </div>
-
-          <div class="flex justify-end gap-3 pt-4 border-t border-slate-100">
-            <button type="button" onclick="switchAppTab('user-reports')" class="px-5 py-2.5 text-xs font-semibold text-slate-600 bg-slate-100 hover:bg-slate-200 rounded-xl transition">Cancel</button>
-            <button id="submit-report-btn" type="submit" class="px-6 py-2.5 text-xs font-semibold text-white bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 disabled:opacity-60 rounded-xl shadow-md shadow-emerald-600/20 transition">Submit Report</button>
-          </div>
-        </form>
+        </div>
       </div>
     </section>
 
@@ -1690,6 +1803,35 @@
       document.getElementById('image-preview-container').classList.add('hidden');
     }
 
+    function getSubmitFormCombinedInputs() {
+      const building = (document.getElementById('input-building')?.value || '').trim();
+      const room = (document.getElementById('input-location')?.value || '').trim();
+      const category = document.getElementById('input-category')?.value || '';
+      const urgency = document.getElementById('input-urgency')?.value || 'Medium';
+      const impact = (document.getElementById('input-impact')?.value || '').trim();
+      const asset = (document.getElementById('input-asset')?.value || '').trim();
+      const baseDesc = (document.getElementById('input-description')?.value || '').trim();
+      const hazards = Array.from(document.querySelectorAll('input[name="hazard-flag"]:checked')).map(el => el.value);
+
+      const combinedLocation = building && room ? `${building} — ${room}` : (room || building);
+      const metaParts = [];
+      if (asset) metaParts.push(`Equipment: ${asset}`);
+      if (impact) metaParts.push(`Impact: ${impact}`);
+      if (hazards.length > 0) metaParts.push(`Hazards: ${hazards.join(', ')}`);
+
+      const combinedDescription = metaParts.length > 0
+        ? `${baseDesc}\n[${metaParts.join(' | ')}]`
+        : baseDesc;
+
+      return {
+        location: combinedLocation.slice(0, 120),
+        category,
+        urgency,
+        description: combinedDescription.slice(0, 1000),
+        rawDescLength: baseDesc.length
+      };
+    }
+
     // TICKET CREATION
     async function handleTicketSubmit(e) {
       e.preventDefault();
@@ -1699,14 +1841,16 @@
       submitBtn.disabled = true;
       submitBtn.innerText = 'Submitting...';
 
+      const payload = getSubmitFormCombinedInputs();
+
       try {
         const data = await apiRequest('/api/tickets', {
           method: 'POST',
           body: {
-            location: document.getElementById('input-location').value.trim(),
-            category: document.getElementById('input-category').value,
-            urgency: document.getElementById('input-urgency').value,
-            description: document.getElementById('input-description').value.trim(),
+            location: payload.location,
+            category: payload.category,
+            urgency: payload.urgency,
+            description: payload.description,
             imageData: currentAttachedImageBase64
           }
         });
@@ -1714,6 +1858,7 @@
         tickets.unshift(data.ticket);
         document.getElementById('report-form').reset();
         removeImageAttachment();
+        updateSubmitDecisionTreePreview();
 
         showToast(`Report ${data.ticket.id} submitted successfully!`, 'success');
         notifyCrossTabSync();
@@ -1722,7 +1867,7 @@
         showToast(err.message || 'Could not submit report.', 'error');
       } finally {
         submitBtn.disabled = false;
-        submitBtn.innerText = 'Submit Report';
+        submitBtn.innerText = 'Submit Detailed Report';
       }
     }
 
@@ -1737,11 +1882,13 @@
       let predictedUrgency = 'Low';
       let confidence = 88;
       let estimatedHours = 36;
+      let priorityReason = 'Routine maintenance item with low operational risk.';
       if (hasSafetyHazard) {
         path.push('Safety Hazard = YES');
         predictedUrgency = 'High';
         confidence = 95;
         estimatedHours = 2;
+        priorityReason = 'Safety hazard keywords detected (electrical/flood/structural risk).';
       } else {
         path.push('Safety Hazard = NO');
         if (hasServiceDisruption) {
@@ -1751,11 +1898,13 @@
             predictedUrgency = 'High';
             confidence = 89;
             estimatedHours = 4;
+            priorityReason = 'Active equipment/facility failure in an operational campus area.';
           } else {
             path.push('Shared Area = NO');
             predictedUrgency = 'Medium';
             confidence = 84;
             estimatedHours = 16;
+            priorityReason = 'Functional defect requiring scheduled technician repair.';
           }
         } else {
           path.push('Service Disruption = NO');
@@ -1764,6 +1913,7 @@
             predictedUrgency = 'Medium';
             confidence = 78;
             estimatedHours = 20;
+            priorityReason = 'Elevated reporter urgency without severe hazard indicators.';
           } else {
             path.push('Routine');
             predictedUrgency = 'Low';
@@ -1774,18 +1924,21 @@
       }
 
       let recommendedStaff = 'Maintenance 3';
+      let routingReason = 'Category/keywords route to Structural, IT & Library specialist.';
       if (
         category === 'Air Conditioning / HVAC' ||
         category === 'Electrical / Lighting' ||
         /(aircon|ac\b|hvac|cool|light|bulb|wire|outlet|breaker|power|fan|electric)/i.test(combinedText)
       ) {
         recommendedStaff = 'Maintenance 1';
+        routingReason = 'HVAC/Electrical node matched Electrical & HVAC Tech.';
       } else if (
         category === 'Plumbing / Water' ||
         category === 'Sanitation / Cleaning' ||
         /(water|pipe|faucet|sink|toilet|drain|clog|leak|clean|trash|sanit)/i.test(combinedText)
       ) {
         recommendedStaff = 'Maintenance 2';
+        routingReason = 'Plumbing/Sanitation node matched Plumbing & Sanitation Tech.';
       }
 
       return {
@@ -1794,22 +1947,29 @@
         estimatedHours,
         recommendedStaff,
         recommendedStaffLabel: formatAssignedStaff(recommendedStaff),
+        priorityReason,
+        routingReason,
+        hasSafetyHazard,
+        hasServiceDisruption,
+        isHighTrafficArea,
         decisionPath: path
       };
     }
 
     function updateSubmitDecisionTreePreview() {
-      const location = document.getElementById('input-location')?.value || '';
-      const category = document.getElementById('input-category')?.value || '';
-      const urgency = document.getElementById('input-urgency')?.value || 'Medium';
-      const description = document.getElementById('input-description')?.value || '';
-      const pred = predictTicketDecisionTreeClient({ category, location, description, urgency });
+      const inputs = getSubmitFormCombinedInputs();
+      const countEl = document.getElementById('input-desc-count');
+      if (countEl) countEl.innerText = `${inputs.rawDescLength} / 850`;
+
+      const pred = predictTicketDecisionTreeClient(inputs);
 
       const urgEl = document.getElementById('dt-preview-urgency');
       const staffEl = document.getElementById('dt-preview-staff');
       const slaEl = document.getElementById('dt-preview-sla');
       const confEl = document.getElementById('dt-preview-confidence');
       const pathEl = document.getElementById('dt-preview-path');
+      const reasonEl = document.getElementById('dt-preview-reason');
+      const nodesEl = document.getElementById('dt-feature-nodes');
       if (!urgEl || !staffEl || !slaEl || !confEl || !pathEl) return;
 
       urgEl.innerText = pred.predictedUrgency;
@@ -1821,15 +1981,26 @@
       slaEl.innerText = `~${pred.estimatedHours} hrs`;
       confEl.innerText = `${pred.confidence}% confidence`;
       pathEl.innerText = `Tree Path: ${pred.decisionPath.join(' → ')} → ${pred.predictedUrgency.toUpperCase()}`;
+      if (reasonEl) {
+        reasonEl.innerText = `${pred.priorityReason} ${pred.routingReason}`;
+      }
+      if (nodesEl) {
+        const badge = (label, active) => `
+          <div class="px-2 py-1 rounded-lg border ${active ? 'bg-emerald-500/20 border-emerald-400/40 text-emerald-200' : 'bg-white/5 border-white/10 text-slate-400'}">
+            ${label}: <strong>${active ? 'YES' : 'NO'}</strong>
+          </div>
+        `;
+        nodesEl.innerHTML =
+          badge('Hazard Signal', pred.hasSafetyHazard) +
+          badge('Service Disruption', pred.hasServiceDisruption) +
+          badge('Shared Area', pred.isHighTrafficArea) +
+          badge('User Urgency High', inputs.urgency === 'High');
+      }
     }
 
     function applyDecisionTreeUrgency() {
-      const pred = predictTicketDecisionTreeClient({
-        location: document.getElementById('input-location')?.value || '',
-        category: document.getElementById('input-category')?.value || '',
-        urgency: document.getElementById('input-urgency')?.value || 'Medium',
-        description: document.getElementById('input-description')?.value || ''
-      });
+      const inputs = getSubmitFormCombinedInputs();
+      const pred = predictTicketDecisionTreeClient(inputs);
       const sel = document.getElementById('input-urgency');
       if (sel) {
         sel.value = pred.predictedUrgency;
@@ -1838,15 +2009,66 @@
       }
     }
 
+    // FULL REPORT DETAILS MODAL
+    function openDetailsModal(id) {
+      const t = tickets.find(item => item.id === id);
+      if (!t) return;
+      const pred = getTicketPrediction(t);
+      const safeImg = isSafeDataImageUrl(t.image_data) ? t.image_data : '';
+      document.getElementById('detail-id').innerText = t.id;
+      document.getElementById('ticket-details-body').innerHTML = `
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="bg-white p-3 rounded-xl border border-slate-200">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Location &amp; Category</div>
+            <div class="font-bold text-slate-900 text-sm mt-0.5">${escapeHTML(t.location)}</div>
+            <div class="text-emerald-700 font-semibold mt-0.5">${escapeHTML(t.category)}</div>
+          </div>
+          <div class="bg-white p-3 rounded-xl border border-slate-200">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Reporter &amp; Timestamps</div>
+            <div class="font-bold text-slate-900 mt-0.5">${escapeHTML(t.reporter_name)} <span class="font-normal text-slate-500">(${escapeHTML(t.reporter_email)})</span></div>
+            <div class="text-[11px] text-slate-500 mt-0.5">Created: ${escapeHTML(formatTimestamp(t.created_at))} · Updated: ${escapeHTML(formatTimestamp(t.updated_at))}</div>
+          </div>
+        </div>
+        <div class="bg-white p-3 rounded-xl border border-slate-200 space-y-1.5">
+          <div class="text-[10px] font-bold uppercase text-slate-400">Detailed Description</div>
+          <p class="text-slate-800 whitespace-pre-wrap leading-relaxed">${escapeHTML(t.description)}</p>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <div class="bg-white p-3 rounded-xl border border-slate-200 space-y-1.5">
+            <div class="text-[10px] font-bold uppercase text-slate-400">Current Status &amp; Technician</div>
+            <div class="flex flex-wrap items-center gap-1.5">${getUrgencyBadge(t.urgency)} ${getStatusBadge(t.status)} ${getAssignmentStatusBadge(t)}</div>
+            <div class="font-semibold text-slate-800 pt-0.5">Assigned: ${escapeHTML(formatAssignedStaff(t.assigned_to || 'Unassigned'))}</div>
+          </div>
+          <div class="bg-slate-900 text-white p-3 rounded-xl space-y-1">
+            <div class="text-[10px] font-bold uppercase text-emerald-300">Decision Tree Classifier Trace</div>
+            <div class="font-semibold">Predicted: ${escapeHTML(pred.predictedUrgency)} (${pred.confidence}% conf) · Est. ${pred.estimatedHours}h</div>
+            <div class="text-[11px] text-emerald-200">Recommended: ${escapeHTML(pred.recommendedStaffLabel)}</div>
+            <div class="text-[10px] font-mono text-slate-300">${escapeHTML((pred.decisionPath || []).join(' → '))}</div>
+          </div>
+        </div>
+        ${safeImg ? `
+          <div class="bg-white p-3 rounded-xl border border-slate-200">
+            <div class="text-[10px] font-bold uppercase text-slate-400 mb-1.5">Attached Photo Evidence</div>
+            <img src="${safeImg}" alt="Attached defect photo" class="max-h-64 w-auto rounded-xl border border-slate-200 object-contain">
+          </div>
+        ` : ''}
+      `;
+      document.getElementById('ticket-details-modal').classList.remove('hidden');
+    }
+
+    function closeDetailsModal() {
+      document.getElementById('ticket-details-modal').classList.add('hidden');
+    }
+
     // SKELETON LOADING HELPER
     function renderSkeletonTable(columnsCount) {
       const skeletonRows = Array.from({ length: 4 }).map(() => `
-        <tr class="border-b border-slate-100 animate-pulse">
+        <tr class="border-b border-slate-200 animate-pulse odd:bg-white/80 even:bg-emerald-50/35">
           ${Array.from({ length: columnsCount }).map((_, idx) => `
-            <td class="px-4 py-4 align-middle">
+            <td class="px-3 py-3 align-middle">
               ${idx === 1
                 ? `<div class="h-12 w-16 rounded-xl bg-slate-200"></div>`
-                : `<div class="space-y-2"><div class="h-3.5 bg-slate-200 rounded w-3/4"></div><div class="h-2.5 bg-slate-100 rounded w-1/2"></div></div>`
+                : `<div class="space-y-1.5"><div class="h-3 bg-slate-300/80 rounded w-3/4"></div><div class="h-2.5 bg-slate-200 rounded w-1/2"></div></div>`
               }
             </td>
           `).join('')}
@@ -1857,8 +2079,8 @@
         <div class="overflow-x-auto">
           <table class="w-full text-left border-collapse min-w-[820px]">
             <thead>
-              <tr class="bg-slate-50 border-b border-slate-200">
-                ${Array.from({ length: columnsCount }).map(() => `<th class="px-4 py-3"><div class="h-3 bg-slate-200 rounded w-16 animate-pulse"></div></th>`).join('')}
+              <tr class="bg-slate-900">
+                ${Array.from({ length: columnsCount }).map(() => `<th class="px-3 py-2.5"><div class="h-2.5 bg-slate-700 rounded w-16 animate-pulse"></div></th>`).join('')}
               </tr>
             </thead>
             <tbody>${skeletonRows}</tbody>
@@ -2073,13 +2295,14 @@
                     <td class="px-3 py-2.5 max-w-[230px]">
                       <p class="text-slate-700 leading-snug whitespace-normal break-words">${escapeHTML(t.description)}</p>
                     </td>
-                    <td class="px-3 py-2.5 min-w-[165px]">
+                    <td class="px-3 py-2.5 min-w-[175px]">
                       <div class="p-2 rounded-lg bg-slate-900 text-white space-y-0.5">
                         <div class="flex items-center justify-between gap-1">
                           <span class="text-[10px] font-bold text-emerald-300">Pred: ${escapeHTML(pred.predictedUrgency)}</span>
-                          <span class="text-[10px] font-mono text-slate-300">${pred.confidence}%</span>
+                          <span class="text-[10px] font-mono text-slate-300">${pred.confidence}% · ~${pred.estimatedHours}h</span>
                         </div>
-                        <div class="text-[10px] text-slate-200 font-medium">${escapeHTML(pred.recommendedStaff)} · ~${pred.estimatedHours}h</div>
+                        <div class="text-[10px] text-slate-200 font-medium">${escapeHTML(pred.recommendedStaff)}</div>
+                        <div class="text-[9px] font-mono text-slate-400 truncate" title="${escapeHTML((pred.decisionPath || []).join(' → '))}">${escapeHTML((pred.decisionPath || []).join(' → '))}</div>
                       </div>
                     </td>
                     <td class="px-3 py-2.5 min-w-[150px]">
@@ -2087,10 +2310,13 @@
                       <div class="mt-1">${getAssignmentStatusBadge(t)}</div>
                     </td>
                     <td class="px-3 py-2.5 whitespace-nowrap">${getStatusBadge(t.status)}</td>
-                    <td class="px-3 py-2.5 whitespace-nowrap text-right">
+                    <td class="px-3 py-2.5 whitespace-nowrap text-right space-y-1">
+                      <div>
+                        <button type="button" onclick="openDetailsModal('${escapeHTML(t.id)}')" class="w-full px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-[11px] font-semibold transition min-h-[30px]">Details</button>
+                      </div>
                       ${canEdit
-                        ? `<button type="button" onclick="openEditModal('${escapeHTML(t.id)}')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition min-h-[32px]">Edit Report</button>`
-                        : `<span class="text-[11px] text-slate-500 italic">In progress</span>`
+                        ? `<div><button type="button" onclick="openEditModal('${escapeHTML(t.id)}')" class="w-full px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition min-h-[30px]">Edit</button></div>`
+                        : `<div class="text-[10px] text-slate-500 italic text-center">Locked</div>`
                       }
                     </td>
                   </tr>
@@ -2200,13 +2426,14 @@
                     <td class="px-3 py-2.5 max-w-[210px]">
                       <p class="text-slate-700 bg-slate-100/80 p-2 rounded-lg border border-slate-200/80 leading-snug whitespace-normal break-words">${escapeHTML(t.description)}</p>
                     </td>
-                    <td class="px-3 py-2.5 min-w-[180px]">
+                    <td class="px-3 py-2.5 min-w-[190px]">
                       <div class="p-2 rounded-lg bg-slate-900 text-white space-y-1">
                         <div class="flex items-center justify-between gap-1">
                           <span class="text-[10px] font-bold uppercase text-emerald-300">Pred: ${escapeHTML(pred.predictedUrgency)}</span>
                           <span class="text-[10px] font-mono text-slate-300">${pred.confidence}% · ~${pred.estimatedHours}h</span>
                         </div>
                         <div class="text-[11px] font-semibold text-slate-100">Rec: ${escapeHTML(pred.recommendedStaff)}</div>
+                        <div class="text-[9px] font-mono text-slate-400 truncate" title="${escapeHTML((pred.decisionPath || []).join(' → '))}">${escapeHTML((pred.decisionPath || []).join(' → '))}</div>
                         <button type="button" onclick="applySuggestedTicket('${escapeHTML(t.id)}', '${escapeHTML(pred.predictedUrgency)}', '${escapeHTML(pred.recommendedStaff)}')" class="w-full py-1 px-2 rounded-md bg-emerald-600 hover:bg-emerald-500 text-[10px] font-bold text-white transition min-h-0">Apply &amp; Approve Suggested</button>
                       </div>
                     </td>
@@ -2244,12 +2471,15 @@
                         </select>
                       </div>
                     </td>
-                    <td class="px-3 py-2.5 whitespace-nowrap text-right space-y-1.5">
+                    <td class="px-3 py-2.5 whitespace-nowrap text-right space-y-1">
                       <div>
-                        <button type="button" onclick="openEditModal('${escapeHTML(t.id)}')" class="w-full px-3 py-1 rounded-lg bg-slate-200/80 hover:bg-slate-300 text-slate-800 text-[11px] font-semibold transition min-h-[32px]">Edit</button>
+                        <button type="button" onclick="openDetailsModal('${escapeHTML(t.id)}')" class="w-full px-3 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold transition min-h-[30px]">Details</button>
                       </div>
                       <div>
-                        <button type="button" onclick="promptDelete('${escapeHTML(t.id)}')" class="w-full px-3 py-1 rounded-lg bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-200 text-[11px] font-semibold transition min-h-[32px]">Delete</button>
+                        <button type="button" onclick="openEditModal('${escapeHTML(t.id)}')" class="w-full px-3 py-1 rounded-lg bg-slate-200/80 hover:bg-slate-300 text-slate-800 text-[11px] font-semibold transition min-h-[30px]">Edit</button>
+                      </div>
+                      <div>
+                        <button type="button" onclick="promptDelete('${escapeHTML(t.id)}')" class="w-full px-3 py-1 rounded-lg bg-red-50 hover:bg-red-600 text-red-600 hover:text-white border border-red-200 text-[11px] font-semibold transition min-h-[30px]">Delete</button>
                       </div>
                     </td>
                   </tr>
@@ -2335,12 +2565,17 @@
                       ${getStatusBadge(t.status)}
                       <div class="mt-1">${getAssignmentStatusBadge(t)}</div>
                     </td>
-                    <td class="px-3 py-2.5 whitespace-nowrap text-right space-x-1.5">
-                      ${t.status === 'Pending'
-                        ? `<button type="button" onclick="updateMaintStatus('${escapeHTML(t.id)}', 'In Progress')" class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-semibold transition min-h-[32px]">Start Work</button>`
-                        : ''
-                      }
-                      <button type="button" onclick="updateMaintStatus('${escapeHTML(t.id)}', 'Resolved')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold transition min-h-[32px]">Mark Resolved</button>
+                    <td class="px-3 py-2.5 whitespace-nowrap text-right space-y-1">
+                      <div>
+                        <button type="button" onclick="openDetailsModal('${escapeHTML(t.id)}')" class="px-2.5 py-1 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-[11px] font-semibold transition min-h-[30px]">Details</button>
+                      </div>
+                      <div class="space-x-1">
+                        ${t.status === 'Pending'
+                          ? `<button type="button" onclick="updateMaintStatus('${escapeHTML(t.id)}', 'In Progress')" class="px-2.5 py-1 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-semibold transition min-h-[30px]">Start Work</button>`
+                          : ''
+                        }
+                        <button type="button" onclick="updateMaintStatus('${escapeHTML(t.id)}', 'Resolved')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-semibold transition min-h-[30px]">Mark Resolved</button>
+                      </div>
                     </td>
                   </tr>
                 `;
