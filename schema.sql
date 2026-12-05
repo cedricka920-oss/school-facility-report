@@ -11,7 +11,9 @@ CREATE TABLE IF NOT EXISTS users (
   email TEXT NOT NULL UNIQUE,
   password_hash TEXT NOT NULL,
   full_name TEXT NOT NULL CHECK (char_length(trim(full_name)) >= 2),
-  role TEXT NOT NULL DEFAULT 'Student' CHECK (role IN ('Student', 'Admin')),
+  role TEXT NOT NULL DEFAULT 'Student' CHECK (
+    role IN ('Student', 'Admin', 'Maintenance 1', 'Maintenance 2', 'Maintenance 3')
+  ),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 
@@ -26,6 +28,9 @@ CREATE TABLE IF NOT EXISTS tickets (
   status TEXT NOT NULL DEFAULT 'Pending' CHECK (status IN ('Pending', 'In Progress', 'Resolved')),
   assigned_to TEXT NOT NULL DEFAULT 'Unassigned' CHECK (
     assigned_to IN ('Unassigned', 'Maintenance 1', 'Maintenance 2', 'Maintenance 3')
+  ),
+  assignment_status TEXT NOT NULL DEFAULT 'None' CHECK (
+    assignment_status IN ('None', 'Pending Approval', 'Approved', 'Cancelled')
   ),
   description TEXT NOT NULL CHECK (char_length(trim(description)) BETWEEN 1 AND 1000),
   image_data TEXT,
