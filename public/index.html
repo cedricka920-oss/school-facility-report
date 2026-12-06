@@ -230,8 +230,8 @@
 <!-- LOGIN FORM -->
 <form class="space-y-2.5" id="form-login" onsubmit="handleLogin(event)">
 <div class="mb-2">
-<h3 class="font-display text-lg font-bold text-slate-100">Welcome back</h3>
-<p class="text-xs text-slate-400">Sign in with your school email to access your portal.</p>
+<h3 class="font-display text-lg font-bold text-slate-100">Student &amp; Faculty Sign In</h3>
+<p class="text-xs text-slate-400">Sign in with your Student / Faculty email to access your portal.</p>
 </div>
 <div class="hidden p-3 rounded-xl bg-red-950/50 border border-red-700/70 text-red-400 text-xs font-medium flex items-center gap-2" id="login-error-msg">
 <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
@@ -291,7 +291,8 @@
 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
 <div>
 <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1" for="reg-password">Password</label>
-<input autocomplete="new-password" class="w-full px-3 py-1.5 text-xs bg-slate-800/90 border border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:bg-slate-800/90 focus:outline-none transition" id="reg-password" minlength="8" name="new-password" placeholder="Min. 8 chars" required="" type="password"/>
+<input autocomplete="new-password" class="w-full px-3 py-1.5 text-xs bg-slate-800/90 border border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-500 focus:bg-slate-800/90 focus:outline-none transition" id="reg-password" minlength="8" name="new-password" pattern="(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}" placeholder="8+ chars (A-Z, a-z, 0-9)" required="" title="At least 8 characters with uppercase, lowercase, and a number" type="password"/>
+<span class="text-[10px] text-slate-400 mt-1 block">Strong alphanumeric: 8+ chars with A-Z, a-z, and 0-9.</span>
 </div>
 <div>
 <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1" for="reg-confirm-password">Confirm Password</label>
@@ -505,12 +506,17 @@
 <div>
 <label class="block text-[11px] font-bold uppercase tracking-wider text-slate-200 mb-1" for="input-building">Building / Campus Wing *</label>
 <select class="w-full px-2.5 py-1.5 text-xs bg-slate-800/90 border border-slate-700 rounded-xl focus:ring-2 focus:ring-emerald-500/30 focus:border-emerald-600 focus:outline-none" id="input-building" onchange="updateSubmitDecisionTreePreview()" required="">
-<option value="Main Academic Building">Main Academic Building</option>
-<option value="Computer &amp; IT Lab Wing">Computer &amp; IT Lab Wing</option>
-<option value="Library Building">Library Building</option>
-<option value="Administration &amp; Registrar">Administration &amp; Registrar</option>
-<option value="Student Restrooms / CR">Student Restrooms / CR</option>
-<option value="Canteen &amp; Campus Grounds">Canteen &amp; Campus Grounds</option>
+<option value="Computer Laboratory CBS">Computer Laboratory CBS</option>
+<option value="Building B">Building B</option>
+<option value="BDO Building">BDO Building</option>
+<option value="TechVoc Building">TechVoc Building</option>
+<option value="OSAS">OSAS</option>
+<option value="Faculty">Faculty</option>
+<option value="Tourism Lab">Tourism Lab</option>
+<option value="Library">Library</option>
+<option value="CR">CR</option>
+<option value="Registrar">Registrar</option>
+<option value="Dean">Dean</option>
 </select>
 </div>
 <div>
@@ -795,7 +801,8 @@
 </div>
 </footer>
 <script>
-    const TOKEN_STORAGE_KEY = 'sfr_auth_token';
+    const PORTAL_MODE = 'student';
+    const TOKEN_STORAGE_KEY = 'sfr_auth_token_student';
     const RENDER_API_URL = 'https://school-facility-report.onrender.com';
     const IS_SAME_ORIGIN_SERVER =
       window.location.protocol !== 'file:' &&
@@ -1328,8 +1335,10 @@
 
       try {
         const data = await apiRequest('/api/auth/me');
-        if (data.user) {
+        if (data.user && data.user.role === 'Student') {
           await enterPortal(data.user);
+        } else {
+          setAuthToken(null);
         }
       } catch {
         setAuthToken(null);
@@ -1352,7 +1361,7 @@
       try {
         const data = await apiRequest('/api/auth/login', {
           method: 'POST',
-          body: { email, password }
+          body: { email, password, portal: PORTAL_MODE }
         });
 
         setAuthToken(data.token);
@@ -1387,9 +1396,10 @@
         errorEl.classList.remove('hidden');
         return;
       }
-      if (password.length < 8) {
-        errorText.innerText = 'Your password must contain at least 8 characters.';
+      if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).{8,}$/.test(password)) {
+        errorText.innerText = 'Password must be at least 8 characters and include uppercase, lowercase, and a number (alphanumeric).';
         errorEl.classList.remove('hidden');
+        document.getElementById('reg-password').focus();
         return;
       }
       if (password !== confirmPassword) {
@@ -1749,7 +1759,7 @@
       const combinedText = `${category} ${location} ${description}`.toLowerCase();
       const hasSafetyHazard = /(spark|fire|smoke|burn|shock|electrocut|short.?circuit|exposed.?wire|flood|collapse|broken.?glass|gas|hazard|danger|live.?wire)/i.test(combinedText);
       const hasServiceDisruption = /(leak|no.?power|blackout|outage|clog|overflow|broken|not.?working|won't|cannot|dead|burst|drip|malfunction|offline|jammed|damaged)/i.test(combinedText);
-      const isHighTrafficArea = /(lab|library|auditorium|clinic|hall|stair|restroom|cr\b|comfort.?room|canteen|lobby|office|faculty|registrar|room)/i.test(location);
+      const isHighTrafficArea = /(lab|laboratory|cbs|bdo|techvoc|osas|dean|building|tourism|library|auditorium|clinic|hall|stair|restroom|cr\b|comfort.?room|canteen|lobby|office|faculty|registrar|room)/i.test(location);
 
       const path = [];
       let predictedUrgency = 'Low';
