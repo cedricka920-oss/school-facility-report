@@ -24,6 +24,9 @@ let currentUser = null;
 let tickets = [];
 let historyTickets = [];
 let auditLogs = [];
+let indicatorsData = [];
+let indicatorsMeta = { totalCount: 0, passedCount: 0, urgentCount: 0, noClassCount: 0, filteredCount: 0, page: 1, totalPages: 1, limit: 50 };
+let indSearchDebounceTimer = null;
 let notifications = [];
 let knownNotificationIds = new Set();
 let hasLoadedNotificationsOnce = false;
@@ -951,8 +954,66 @@ async function loadHistoryViewData(showFeedback = false) {
     auditLogs = [];
   }
   renderHistorySection();
+  if (PORTAL_MODE === 'admin' && isDispatchRole(currentUser.role)) {
+    await loadAdminIndicators(indicatorsMeta.page || 1, false);
+  }
   if (showFeedback) {
     showToast('History synced.', 'info');
+  }
+}
+
+function debounceLoadAdminIndicators() {
+  clearTimeout(indSearchDebounceTimer);
+  indSearchDebounceTimer = setTimeout(() => {
+    loadAdminIndicators(1, false);
+  }, 260);
+}
+
+async function loadAdminIndicators(page = 1, showToastMsg = false) {
+  if (!currentUser || !isDispatchRole(currentUser.role)) return;
+  const search = encodeURIComponent((document.getElementById('ind-search')?.value || '').trim());
+  const classStatus = encodeURIComponent(document.getElementById('ind-filter-class')?.value || 'ALL');
+  const urgency = encodeURIComponent(document.getElementById('ind-filter-urgency')?.value || 'ALL');
+  const unit = encodeURIComponent(document.getElementById('ind-filter-unit')?.value || 'ALL');
+  try {
+    const res = await apiRequest(
+      `/api/indicators?page=${page}&limit=50&search=${search}&classStatus=${classStatus}&urgency=${urgency}&unit=${unit}`
+    );
+    indicatorsData = res.indicators || [];
+    indicatorsMeta = {
+      totalCount: res.totalCount || 0,
+      passedCount: res.passedCount || 0,
+      urgentCount: res.urgentCount || 0,
+      noClassCount: res.noClassCount || 0,
+      filteredCount: res.filteredCount || 0,
+      page: res.page || 1,
+      totalPages: res.totalPages || 1,
+      limit: res.limit || 50
+    };
+    renderAdminIndicators();
+    if (showToastMsg) showToast(`Loaded page ${indicatorsMeta.page} (${indicatorsMeta.totalCount} total indicators).`, 'info');
+  } catch (err) {
+    showToast(err.message || 'Failed to load 1,000 indicators.', 'error');
+  }
+}
+
+async function verifyAllIndicatorsInDb() {
+  const btn = document.getElementById('ind-verify-btn');
+  if (btn) {
+    btn.disabled = true;
+    btn.innerText = 'Verifying 1,000...';
+  }
+  try {
+    const res = await apiRequest('/api/indicators/verify', { method: 'POST' });
+    showToast(`Verified ${res.passed}/${res.total} indicators in Neon DB (${res.verifiedAtPHT}).`, 'success');
+    await loadAdminIndicators(indicatorsMeta.page || 1, false);
+  } catch (err) {
+    showToast(err.message || 'Verification failed.', 'error');
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerText = 'Verify All 1,000 Rules';
+    }
   }
 }
 
@@ -1065,18 +1126,21 @@ function switchAppTab(tab) {
 function switchHistorySubTab(subTab) {
   activeHistorySubTab = subTab;
   const completedWrap = document.getElementById('history-completed-wrap');
-  const logsWrap = document.getElementById('history-logs-wrap');
+  const indicatorsWrap = document.getElementById('history-indicators-wrap');
 
-  const activeBtn = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow-sm transition';
+  const activeBtn = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-white shadow-sm transition';
   const inactiveBtn = 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white transition';
 
   const bComp = document.getElementById('hist-tab-completed');
-  const bLogs = document.getElementById('hist-tab-logs');
+  const bInd = document.getElementById('hist-tab-indicators');
   if (bComp) bComp.className = subTab === 'completed' ? activeBtn : inactiveBtn;
-  if (bLogs) bLogs.className = subTab === 'logs' ? activeBtn : inactiveBtn;
+  if (bInd) bInd.className = subTab === 'indicators' ? activeBtn : inactiveBtn;
 
   completedWrap?.classList.toggle('hidden', subTab !== 'completed');
-  logsWrap?.classList.toggle('hidden', subTab !== 'logs');
+  indicatorsWrap?.classList.toggle('hidden', subTab !== 'indicators');
+  if (subTab === 'indicators' && indicatorsData.length === 0) {
+    loadAdminIndicators(1, false);
+  }
 }
 
 // =============================================================================
@@ -2123,6 +2187,85 @@ function renderHistorySection() {
       `;
     }
   }
+}
+
+function renderAdminIndicators() {
+  const countBadge = document.getElementById('hist-indicators-count');
+  if (countBadge) countBadge.innerText = String(indicatorsMeta.totalCount || 0);
+
+  const summaryEl = document.getElementById('ind-stats-summary');
+  if (summaryEl) {
+    summaryEl.innerText = `Total: ${indicatorsMeta.totalCount} · Verified Passed: ${indicatorsMeta.passedCount} · Urgent (May Klase): ${indicatorsMeta.urgentCount} · Not Urgent (Walang Klase): ${indicatorsMeta.noClassCount} · Matching Filter: ${indicatorsMeta.filteredCount}`;
+  }
+
+  const listEl = document.getElementById('history-indicators-list');
+  if (!listEl) return;
+
+  if (indicatorsData.length === 0) {
+    listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No indicators found matching this filter.</div>`;
+    return;
+  }
+
+  listEl.innerHTML = `
+    <div class="overflow-x-auto">
+      <table class="w-full text-left border-collapse min-w-[980px]">
+        <thead>
+          <tr class="bg-slate-900 text-emerald-100 text-[10px] font-bold uppercase tracking-wider">
+            <th class="px-3 py-2.5">Code &amp; PHT Recorded</th>
+            <th class="px-3 py-2.5">Location &amp; Class Status</th>
+            <th class="px-3 py-2.5">Issue &amp; Rule Applied</th>
+            <th class="px-3 py-2.5">Assigned Unit &amp; Deadline</th>
+            <th class="px-3 py-2.5">Counter-Check &amp; Feedback</th>
+            <th class="px-3 py-2.5 text-right">Verified</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-800 text-xs">
+          ${indicatorsData
+            .map(ind => `
+              <tr class="odd:bg-slate-900 even:bg-slate-800/55 hover:bg-emerald-950/35 transition align-top">
+                <td class="px-3 py-2 whitespace-nowrap">
+                  <span class="px-2 py-0.5 rounded-md bg-slate-950 border border-slate-700 text-[11px] font-mono font-bold text-emerald-300">${escapeHTML(ind.code)}</span>
+                  <div class="text-[10px] text-slate-400 mt-1">${escapeHTML(ind.recorded_at_pht || '')}</div>
+                </td>
+                <td class="px-3 py-2 min-w-[170px]">
+                  <div class="font-bold text-slate-100">${escapeHTML(ind.location)}</div>
+                  <div class="text-[11px] text-emerald-300">${escapeHTML(ind.category)}</div>
+                  <div class="flex flex-wrap gap-1 mt-1">${getClassStatusBadge(ind.class_status)} ${getUrgencyBadge(ind.expected_urgency)}</div>
+                </td>
+                <td class="px-3 py-2 max-w-[260px]">
+                  <div class="text-slate-100">${escapeHTML(ind.indicator_description)}</div>
+                  <div class="text-[10px] text-slate-400 mt-1">${escapeHTML(ind.rule_applied)}</div>
+                </td>
+                <td class="px-3 py-2 whitespace-nowrap">
+                  <div class="font-semibold text-slate-100">${escapeHTML(formatAssignedStaff(ind.assigned_unit))}</div>
+                  <div class="text-[10px] text-emerald-300 mt-0.5">${escapeHTML(ind.target_deadline_label)}</div>
+                  <div class="text-[10px] text-slate-400 mt-0.5">${escapeHTML(ind.workflow_stage)}</div>
+                </td>
+                <td class="px-3 py-2 max-w-[230px]">
+                  <div class="text-[11px] font-semibold text-amber-200">${escapeHTML(ind.counter_check_status)}</div>
+                  <div class="text-[10px] text-slate-300 italic mt-0.5">"${escapeHTML(ind.feedback_sample || '')}"</div>
+                </td>
+                <td class="px-3 py-2 whitespace-nowrap text-right">
+                  ${
+                    ind.verified
+                      ? '<span class="px-2 py-0.5 rounded-full bg-emerald-950/70 border border-emerald-600/80 text-emerald-300 text-[10px] font-bold">Verified ✓</span>'
+                      : '<span class="px-2 py-0.5 rounded-full bg-red-950/70 border border-red-600/80 text-red-300 text-[10px] font-bold">Mismatch</span>'
+                  }
+                </td>
+              </tr>
+            `)
+            .join('')}
+        </tbody>
+      </table>
+    </div>
+    <div class="p-3 bg-slate-950/80 border-t border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+      <div class="text-slate-300">Page <strong>${indicatorsMeta.page}</strong> of <strong>${indicatorsMeta.totalPages}</strong> (${indicatorsMeta.filteredCount} rows)</div>
+      <div class="flex items-center gap-2">
+        <button type="button" onclick="loadAdminIndicators(${Math.max(1, indicatorsMeta.page - 1)}, false)" ${indicatorsMeta.page <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-100 font-semibold min-h-[30px]">Previous</button>
+        <button type="button" onclick="loadAdminIndicators(${Math.min(indicatorsMeta.totalPages, indicatorsMeta.page + 1)}, false)" ${indicatorsMeta.page >= indicatorsMeta.totalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 disabled:opacity-40 text-white font-semibold min-h-[30px]">Next</button>
+      </div>
+    </div>
+  `;
 }
 
 // =============================================================================
