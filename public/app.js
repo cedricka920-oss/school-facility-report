@@ -1124,21 +1124,14 @@ function switchAppTab(tab) {
 }
 
 function switchHistorySubTab(subTab) {
-  activeHistorySubTab = subTab;
+  activeHistorySubTab = subTab || 'completed';
   const completedWrap = document.getElementById('history-completed-wrap');
-  const indicatorsWrap = document.getElementById('history-indicators-wrap');
-
-  const activeBtn = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-white shadow-sm transition';
-  const inactiveBtn = 'px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white transition';
-
   const bComp = document.getElementById('hist-tab-completed');
-  const bInd = document.getElementById('hist-tab-indicators');
-  if (bComp) bComp.className = subTab === 'completed' ? activeBtn : inactiveBtn;
-  if (bInd) bInd.className = subTab === 'indicators' ? activeBtn : inactiveBtn;
-
-  completedWrap?.classList.toggle('hidden', subTab !== 'completed');
-  indicatorsWrap?.classList.toggle('hidden', subTab !== 'indicators');
-  if (subTab === 'indicators' && indicatorsData.length === 0) {
+  if (bComp) {
+    bComp.className = 'px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-white shadow-sm transition';
+  }
+  completedWrap?.classList.remove('hidden');
+  if (PORTAL_MODE === 'admin' && isDispatchRole(currentUser?.role) && indicatorsData.length === 0) {
     loadAdminIndicators(1, false);
   }
 }

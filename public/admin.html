@@ -400,43 +400,44 @@
 
       <div class="flex flex-wrap gap-2">
         <button class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-white shadow-sm transition" id="hist-tab-completed" onclick="switchHistorySubTab('completed')" type="button">Completed Reports &amp; Photos (<span id="hist-completed-count">0</span>)</button>
-        <button class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white transition" id="hist-tab-indicators" onclick="switchHistorySubTab('indicators')" type="button">1,000 Indicators (Database: <span id="hist-indicators-count">0</span>)</button>
       </div>
 
-      <div class="bg-slate-900 rounded-2xl border border-slate-700 overflow-hidden" id="history-completed-wrap">
-        <div id="history-completed-list"></div>
-      </div>
-
-      <div class="hidden bg-slate-900 rounded-2xl border border-slate-700 overflow-hidden" id="history-indicators-wrap">
-        <div class="p-3.5 bg-slate-950/80 border-b border-slate-700 space-y-3">
-          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
-            <div>
-              <div class="text-xs font-bold text-emerald-300 uppercase tracking-wider">Neon PostgreSQL · 1,000 System Indicators</div>
-              <p class="text-[11px] text-slate-300 mt-0.5" id="ind-stats-summary">Loading indicators from Neon PostgreSQL...</p>
-            </div>
-            <button class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-xs font-bold text-white shadow-sm shrink-0" id="ind-verify-btn" onclick="verifyAllIndicatorsInDb()" type="button">Verify All 1,000 Rules</button>
-          </div>
-          <div class="flex flex-wrap items-center gap-2">
-            <input aria-label="Search indicators" class="w-full sm:w-72 px-3 py-1.5 text-xs bg-slate-800/90 border border-slate-700 rounded-xl focus:border-emerald-500 focus:outline-none" id="ind-search" oninput="debounceLoadAdminIndicators()" placeholder="Search IND code, room, rule, or feedback..." type="text"/>
-            <select class="text-xs bg-slate-800/90 border border-slate-700 rounded-xl px-2.5 py-1.5" id="ind-filter-class" onchange="loadAdminIndicators(1, false)">
-              <option value="ALL">All Class Status</option>
-              <option value="May Klase">May Klase (Urgent)</option>
-              <option value="Walang Klase">Walang Klase (Not Urgent)</option>
-            </select>
-            <select class="text-xs bg-slate-800/90 border border-slate-700 rounded-xl px-2.5 py-1.5" id="ind-filter-urgency" onchange="loadAdminIndicators(1, false)">
-              <option value="ALL">All Urgencies</option>
-              <option value="High">High (Urgent)</option>
-              <option value="Low">Low (Not Urgent)</option>
-            </select>
-            <select class="text-xs bg-slate-800/90 border border-slate-700 rounded-xl px-2.5 py-1.5" id="ind-filter-unit" onchange="loadAdminIndicators(1, false)">
-              <option value="ALL">All Units</option>
-              <option value="Maintenance 1">Maintenance 1</option>
-              <option value="Maintenance 2">Maintenance 2</option>
-              <option value="Maintenance 3">Maintenance 3</option>
-            </select>
-          </div>
+      <div class="space-y-4" id="history-completed-wrap">
+        <div class="bg-slate-900 rounded-2xl border border-slate-700 overflow-hidden">
+          <div id="history-completed-list"></div>
         </div>
-        <div id="history-indicators-list"></div>
+
+        <div class="bg-slate-900 rounded-2xl border border-slate-700 overflow-hidden" id="history-indicators-wrap">
+          <div class="p-3.5 bg-slate-950/80 border-b border-slate-700 space-y-3">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-2.5">
+              <div>
+                <div class="text-xs font-bold text-emerald-300 uppercase tracking-wider">Neon PostgreSQL · 1,000 System Indicators (<span id="hist-indicators-count">0</span>)</div>
+                <p class="text-[11px] text-slate-300 mt-0.5" id="ind-stats-summary">Loading indicators from Neon PostgreSQL...</p>
+              </div>
+              <button class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-xs font-bold text-white shadow-sm shrink-0" id="ind-verify-btn" onclick="verifyAllIndicatorsInDb()" type="button">Verify All 1,000 Rules</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <input aria-label="Search indicators" class="w-full sm:w-72 px-3 py-1.5 text-xs bg-slate-800/90 border border-slate-700 rounded-xl focus:border-emerald-500 focus:outline-none" id="ind-search" oninput="debounceLoadAdminIndicators()" placeholder="Search IND code, room, rule, or feedback..." type="text"/>
+              <select class="text-xs bg-slate-800/90 border border-slate-700 rounded-xl px-2.5 py-1.5" id="ind-filter-class" onchange="loadAdminIndicators(1, false)">
+                <option value="ALL">All Class Status</option>
+                <option value="May Klase">May Klase (Urgent)</option>
+                <option value="Walang Klase">Walang Klase (Not Urgent)</option>
+              </select>
+              <select class="text-xs bg-slate-800/90 border border-slate-700 rounded-xl px-2.5 py-1.5" id="ind-filter-urgency" onchange="loadAdminIndicators(1, false)">
+                <option value="ALL">All Urgencies</option>
+                <option value="High">High (Urgent)</option>
+                <option value="Low">Low (Not Urgent)</option>
+              </select>
+              <select class="text-xs bg-slate-800/90 border border-slate-700 rounded-xl px-2.5 py-1.5" id="ind-filter-unit" onchange="loadAdminIndicators(1, false)">
+                <option value="ALL">All Units</option>
+                <option value="Maintenance 1">Maintenance 1</option>
+                <option value="Maintenance 2">Maintenance 2</option>
+                <option value="Maintenance 3">Maintenance 3</option>
+              </select>
+            </div>
+          </div>
+          <div id="history-indicators-list"></div>
+        </div>
       </div>
     </section>
   </main>
