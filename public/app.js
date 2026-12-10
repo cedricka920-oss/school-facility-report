@@ -25,8 +25,7 @@ let tickets = [];
 let historyTickets = [];
 let auditLogs = [];
 let indicatorsData = [];
-let indicatorsMeta = { totalCount: 0, passedCount: 0, urgentCount: 0, noClassCount: 0, filteredCount: 0, page: 1, totalPages: 1, limit: 50 };
-let indSearchDebounceTimer = null;
+let indicatorsMeta = { totalCount: 0, passedCount: 0, urgentCount: 0, noClassCount: 0, filteredCount: 0, page: 1, totalPages: 1, limit: 100 };
 let notifications = [];
 let knownNotificationIds = new Set();
 let hasLoadedNotificationsOnce = false;
@@ -953,32 +952,20 @@ async function loadHistoryViewData(showFeedback = false) {
     historyTickets = tickets.filter(t => ['Completed', 'Resolved', 'Marked as Done'].includes(t.status));
     auditLogs = [];
   }
-  renderHistorySection();
   if (PORTAL_MODE === 'admin' && isDispatchRole(currentUser.role)) {
     await loadAdminIndicators(indicatorsMeta.page || 1, false);
+  } else {
+    renderHistorySection();
   }
   if (showFeedback) {
     showToast('History synced.', 'info');
   }
 }
 
-function debounceLoadAdminIndicators() {
-  clearTimeout(indSearchDebounceTimer);
-  indSearchDebounceTimer = setTimeout(() => {
-    loadAdminIndicators(1, false);
-  }, 260);
-}
-
 async function loadAdminIndicators(page = 1, showToastMsg = false) {
   if (!currentUser || !isDispatchRole(currentUser.role)) return;
-  const search = encodeURIComponent((document.getElementById('ind-search')?.value || '').trim());
-  const classStatus = encodeURIComponent(document.getElementById('ind-filter-class')?.value || 'ALL');
-  const urgency = encodeURIComponent(document.getElementById('ind-filter-urgency')?.value || 'ALL');
-  const unit = encodeURIComponent(document.getElementById('ind-filter-unit')?.value || 'ALL');
   try {
-    const res = await apiRequest(
-      `/api/indicators?page=${page}&limit=50&search=${search}&classStatus=${classStatus}&urgency=${urgency}&unit=${unit}`
-    );
+    const res = await apiRequest(`/api/indicators?page=${page}&limit=100`);
     indicatorsData = res.indicators || [];
     indicatorsMeta = {
       totalCount: res.totalCount || 0,
@@ -988,32 +975,13 @@ async function loadAdminIndicators(page = 1, showToastMsg = false) {
       filteredCount: res.filteredCount || 0,
       page: res.page || 1,
       totalPages: res.totalPages || 1,
-      limit: res.limit || 50
+      limit: res.limit || 100
     };
-    renderAdminIndicators();
-    if (showToastMsg) showToast(`Loaded page ${indicatorsMeta.page} (${indicatorsMeta.totalCount} total indicators).`, 'info');
+    renderHistorySection();
+    if (showToastMsg) showToast(`Loaded page ${indicatorsMeta.page} (${indicatorsMeta.totalCount} DB indicators).`, 'info');
   } catch (err) {
+    renderHistorySection();
     showToast(err.message || 'Failed to load 1,000 indicators.', 'error');
-  }
-}
-
-async function verifyAllIndicatorsInDb() {
-  const btn = document.getElementById('ind-verify-btn');
-  if (btn) {
-    btn.disabled = true;
-    btn.innerText = 'Verifying 1,000...';
-  }
-  try {
-    const res = await apiRequest('/api/indicators/verify', { method: 'POST' });
-    showToast(`Verified ${res.passed}/${res.total} indicators in Neon DB (${res.verifiedAtPHT}).`, 'success');
-    await loadAdminIndicators(indicatorsMeta.page || 1, false);
-  } catch (err) {
-    showToast(err.message || 'Verification failed.', 'error');
-  } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerText = 'Verify All 1,000 Rules';
-    }
   }
 }
 
@@ -1295,6 +1263,46 @@ async function handleTicketSubmit(e) {
 // =============================================================================
 // DETAILS & EDIT MODALS
 // =============================================================================
+function openIndicatorDetailsModal(code) {
+  const ind = indicatorsData.find(item => item.code === code);
+  if (!ind) return;
+  document.getElementById('detail-id').innerText = ind.code;
+  document.getElementById('ticket-details-body').innerHTML = `
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div class="bg-slate-800/90 p-3 rounded-xl border border-slate-700">
+        <div class="text-[10px] font-bold uppercase text-slate-400">Location, Class Status &amp; Category</div>
+        <div class="font-bold text-slate-100 text-sm mt-0.5">${escapeHTML(ind.location)}</div>
+        <div class="text-emerald-300 font-semibold mt-0.5">${escapeHTML(ind.category)} · ${getClassStatusBadge(ind.class_status || 'May Klase')}</div>
+      </div>
+      <div class="bg-slate-800/90 p-3 rounded-xl border border-slate-700">
+        <div class="text-[10px] font-bold uppercase text-slate-400">Database Record &amp; Philippine Time (PHT)</div>
+        <div class="font-bold text-slate-100 mt-0.5">${escapeHTML(ind.code)} (Neon PostgreSQL)</div>
+        <div class="text-[11px] text-slate-300 mt-0.5">Recorded: ${escapeHTML(ind.recorded_at_pht || '')}</div>
+        <div class="text-[11px] text-emerald-300 font-semibold mt-0.5">Target: ${escapeHTML(ind.target_deadline_label || '')}</div>
+      </div>
+    </div>
+    <div class="bg-slate-800/90 p-3 rounded-xl border border-slate-700 space-y-1.5">
+      <div class="text-[10px] font-bold uppercase text-slate-400">Detailed Description</div>
+      <p class="text-slate-100 whitespace-pre-wrap leading-relaxed">${escapeHTML(ind.indicator_description || '')}</p>
+    </div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+      <div class="bg-slate-800/90 p-3 rounded-xl border border-slate-700 space-y-1.5">
+        <div class="text-[10px] font-bold uppercase text-slate-400">Status &amp; Technician</div>
+        <div class="flex flex-wrap items-center gap-1.5">${getUrgencyBadge(ind.expected_urgency)} ${getStatusBadge('Completed')}</div>
+        <div class="font-semibold text-slate-100 pt-0.5">Assigned: ${escapeHTML(formatAssignedStaff(ind.assigned_unit || 'Unassigned'))}</div>
+        <div class="text-[11px] text-emerald-300">${escapeHTML(ind.workflow_stage || '')}</div>
+      </div>
+      <div class="bg-slate-950 text-white p-3 rounded-xl border border-slate-700 space-y-1">
+        <div class="text-[10px] font-bold uppercase text-emerald-300">Rule-Based Priority &amp; Counter-Check</div>
+        <div class="text-[11px] text-slate-200 leading-snug">${escapeHTML(ind.rule_applied || '')}</div>
+        <div class="text-[11px] text-amber-200 pt-1">Counter-Check: <strong>${escapeHTML(ind.counter_check_status || 'Confirmed Done')}</strong></div>
+        ${ind.feedback_sample ? `<div class="text-[11px] text-emerald-200">Reporter Feedback: "${escapeHTML(ind.feedback_sample)}"</div>` : ''}
+      </div>
+    </div>
+  `;
+  document.getElementById('ticket-details-modal').classList.remove('hidden');
+}
+
 function openDetailsModal(id) {
   const all = [...tickets, ...historyTickets];
   const t = all.find(item => item.id === id);
@@ -2105,159 +2113,140 @@ function renderMaintTickets() {
 // RENDER HISTORY TAB (Completed Reports w/ Photos + Audit Logs + 1,000 Indicators)
 // =============================================================================
 function renderHistorySection() {
+  const isAdminPortal = PORTAL_MODE === 'admin' && isDispatchRole(currentUser?.role);
+  const indicatorsTotal = isAdminPortal ? indicatorsMeta.totalCount || 0 : 0;
+  const combinedTotal = historyTickets.length + indicatorsTotal;
+
   const compCountEl = document.getElementById('hist-completed-count');
-  if (compCountEl) compCountEl.innerText = String(historyTickets.length);
+  if (compCountEl) compCountEl.innerText = String(combinedTotal);
 
   const compList = document.getElementById('history-completed-list');
-  if (compList) {
-    if (historyTickets.length === 0) {
-      compList.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No completed or marked-as-done reports in history yet.</div>`;
-    } else {
-      compList.innerHTML = `
-        <div class="overflow-x-auto">
-          <table class="w-full text-left border-collapse min-w-[980px]">
-            <thead>
-              <tr class="bg-slate-900 text-emerald-100 text-[10px] font-bold uppercase tracking-wider">
-                <th class="px-3 py-2.5">Report ID &amp; Reported (PHT)</th>
-                <th class="px-3 py-2.5">Photo Evidence</th>
-                <th class="px-3 py-2.5">Location &amp; Class Status</th>
-                <th class="px-3 py-2.5">Technician &amp; Approval</th>
-                <th class="px-3 py-2.5">Reporter Counter-Check &amp; Feedback</th>
-                <th class="px-3 py-2.5">Status</th>
-                <th class="px-3 py-2.5 text-right">Details</th>
-              </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-800 text-xs">
-              ${historyTickets
-                .map(t => {
-                  const safeImg = isSafeDataImageUrl(t.image_data) ? t.image_data : '';
-                  const safeMaintImg = isSafeDataImageUrl(t.maintenance_image_data) ? t.maintenance_image_data : '';
-                  const reporterCell = safeImg
-                    ? `<button type="button" onclick="openTicketLightbox('${escapeHTML(t.id)}', 'reporter')" class="group relative inline-block rounded-xl overflow-hidden border border-slate-700 hover:border-emerald-400 transition min-h-0"><img src="${safeImg}" alt="Report defect photo" class="h-12 w-16 object-cover"><span class="absolute bottom-0.5 right-0.5 bg-slate-900/85 text-white text-[9px] px-1 rounded">Before</span></button>`
-                    : '';
-                  const maintCell = safeMaintImg
-                    ? `<button type="button" onclick="openTicketLightbox('${escapeHTML(t.id)}', 'maintenance')" class="group relative inline-block rounded-xl overflow-hidden border border-emerald-600 hover:border-emerald-400 transition min-h-0"><img src="${safeMaintImg}" alt="Maintenance repair photo" class="h-12 w-16 object-cover"><span class="absolute bottom-0.5 right-0.5 bg-emerald-950/90 text-emerald-200 text-[9px] px-1 rounded">Repair</span></button>`
-                    : '';
-                  const imgCell =
-                    reporterCell || maintCell
-                      ? `<div class="flex items-center gap-1.5">${reporterCell}${maintCell}</div>`
-                      : `<span class="inline-flex items-center justify-center h-12 w-20 rounded-xl bg-slate-950 border border-slate-800 text-[10px] text-slate-500">No Photo</span>`;
-                  return `
-                    <tr class="odd:bg-slate-900 even:bg-slate-800/55 hover:bg-emerald-950/35 transition align-top">
-                      <td class="px-3 py-2.5 whitespace-nowrap">
-                        <span class="px-2 py-0.5 rounded-md bg-slate-950 border border-slate-700 text-[11px] font-mono font-bold text-slate-100">${escapeHTML(t.id)}</span>
-                        <div class="text-[10px] text-slate-400 mt-1">Reported: ${escapeHTML(t.created_at_pht || formatTimestamp(t.created_at))}</div>
-                        <div class="text-[10px] text-emerald-300 mt-0.5">Deadline: ${escapeHTML(t.target_completion_pht || formatTimestamp(t.target_completion_at))}</div>
-                      </td>
-                      <td class="px-3 py-2.5 whitespace-nowrap">${imgCell}</td>
-                      <td class="px-3 py-2.5 min-w-[175px]">
-                        <div class="font-bold text-slate-100">${escapeHTML(t.location)}</div>
-                        <div class="text-[11px] text-emerald-300">${escapeHTML(t.category)}</div>
-                        <div class="mt-1">${getClassStatusBadge(t.class_status || 'May Klase')} ${getUrgencyBadge(t.urgency)}</div>
-                      </td>
-                      <td class="px-3 py-2.5 min-w-[175px]">
-                        <div class="font-semibold text-slate-100">${escapeHTML(formatAssignedStaff(t.assigned_to || 'Unassigned'))}</div>
-                        ${t.marked_done_by ? `<div class="text-[10px] text-emerald-300 mt-0.5">Approved Done: ${escapeHTML(t.marked_done_by)}</div>` : ''}
-                        ${t.marked_done_at ? `<div class="text-[10px] text-slate-400">${escapeHTML(t.marked_done_pht || formatTimestamp(t.marked_done_at))}</div>` : ''}
-                        ${t.completion_notes ? `<div class="text-[10px] text-slate-300 italic mt-0.5">"${escapeHTML(t.completion_notes)}"</div>` : ''}
-                      </td>
-                      <td class="px-3 py-2.5 max-w-[230px]">
-                        <div class="font-semibold text-amber-200">${escapeHTML(t.reporter_confirmation || 'Pending')}</div>
-                        ${t.reporter_feedback ? `<p class="text-[11px] text-slate-200 mt-0.5">"${escapeHTML(t.reporter_feedback)}"</p>` : '<span class="text-[10px] text-slate-400">Awaiting feedback</span>'}
-                        ${t.confirmed_at ? `<div class="text-[10px] text-slate-400 mt-0.5">${escapeHTML(t.confirmed_pht || formatTimestamp(t.confirmed_at))}</div>` : ''}
-                      </td>
-                      <td class="px-3 py-2.5 whitespace-nowrap">${getStatusBadge(t.status)}</td>
-                      <td class="px-3 py-2.5 whitespace-nowrap text-right">
-                        <button type="button" onclick="openDetailsModal('${escapeHTML(t.id)}')" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-[11px] font-semibold min-h-[30px]">Details</button>
-                      </td>
-                    </tr>
-                  `;
-                })
-                .join('')}
-            </tbody>
-          </table>
-        </div>
-      `;
-    }
-  }
-}
+  if (!compList) return;
 
-function renderAdminIndicators() {
-  const countBadge = document.getElementById('hist-indicators-count');
-  if (countBadge) countBadge.innerText = String(indicatorsMeta.totalCount || 0);
+  const showTicketsOnThisPage = !isAdminPortal || (indicatorsMeta.page || 1) === 1;
+  const ticketRowsHtml = showTicketsOnThisPage
+    ? historyTickets
+        .map(t => {
+          const safeImg = isSafeDataImageUrl(t.image_data) ? t.image_data : '';
+          const safeMaintImg = isSafeDataImageUrl(t.maintenance_image_data) ? t.maintenance_image_data : '';
+          const reporterCell = safeImg
+            ? `<button type="button" onclick="openTicketLightbox('${escapeHTML(t.id)}', 'reporter')" class="group relative inline-block rounded-xl overflow-hidden border border-slate-700 hover:border-emerald-400 transition min-h-0"><img src="${safeImg}" alt="Report defect photo" class="h-12 w-16 object-cover"><span class="absolute bottom-0.5 right-0.5 bg-slate-900/85 text-white text-[9px] px-1 rounded">Before</span></button>`
+            : '';
+          const maintCell = safeMaintImg
+            ? `<button type="button" onclick="openTicketLightbox('${escapeHTML(t.id)}', 'maintenance')" class="group relative inline-block rounded-xl overflow-hidden border border-emerald-600 hover:border-emerald-400 transition min-h-0"><img src="${safeMaintImg}" alt="Maintenance repair photo" class="h-12 w-16 object-cover"><span class="absolute bottom-0.5 right-0.5 bg-emerald-950/90 text-emerald-200 text-[9px] px-1 rounded">Repair</span></button>`
+            : '';
+          const imgCell =
+            reporterCell || maintCell
+              ? `<div class="flex items-center gap-1.5">${reporterCell}${maintCell}</div>`
+              : `<span class="inline-flex items-center justify-center h-12 w-20 rounded-xl bg-slate-950 border border-slate-800 text-[10px] text-slate-500">No Photo</span>`;
+          return `
+            <tr class="odd:bg-slate-900 even:bg-slate-800/55 hover:bg-emerald-950/35 transition align-top">
+              <td class="px-3 py-2.5 whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded-md bg-slate-950 border border-slate-700 text-[11px] font-mono font-bold text-slate-100">${escapeHTML(t.id)}</span>
+                <div class="text-[10px] text-slate-400 mt-1">Reported: ${escapeHTML(t.created_at_pht || formatTimestamp(t.created_at))}</div>
+                <div class="text-[10px] text-emerald-300 mt-0.5">Deadline: ${escapeHTML(t.target_completion_pht || formatTimestamp(t.target_completion_at))}</div>
+              </td>
+              <td class="px-3 py-2.5 whitespace-nowrap">${imgCell}</td>
+              <td class="px-3 py-2.5 min-w-[175px]">
+                <div class="font-bold text-slate-100">${escapeHTML(t.location)}</div>
+                <div class="text-[11px] text-emerald-300">${escapeHTML(t.category)}</div>
+                <div class="mt-1">${getClassStatusBadge(t.class_status || 'May Klase')} ${getUrgencyBadge(t.urgency)}</div>
+              </td>
+              <td class="px-3 py-2.5 min-w-[175px]">
+                <div class="font-semibold text-slate-100">${escapeHTML(formatAssignedStaff(t.assigned_to || 'Unassigned'))}</div>
+                ${t.marked_done_by ? `<div class="text-[10px] text-emerald-300 mt-0.5">Approved Done: ${escapeHTML(t.marked_done_by)}</div>` : ''}
+                ${t.marked_done_at ? `<div class="text-[10px] text-slate-400">${escapeHTML(t.marked_done_pht || formatTimestamp(t.marked_done_at))}</div>` : ''}
+                ${t.completion_notes ? `<div class="text-[10px] text-slate-300 italic mt-0.5">"${escapeHTML(t.completion_notes)}"</div>` : ''}
+              </td>
+              <td class="px-3 py-2.5 max-w-[230px]">
+                <div class="font-semibold text-amber-200">${escapeHTML(t.reporter_confirmation || 'Pending')}</div>
+                ${t.reporter_feedback ? `<p class="text-[11px] text-slate-200 mt-0.5">"${escapeHTML(t.reporter_feedback)}"</p>` : '<span class="text-[10px] text-slate-400">Awaiting feedback</span>'}
+                ${t.confirmed_at ? `<div class="text-[10px] text-slate-400 mt-0.5">${escapeHTML(t.confirmed_pht || formatTimestamp(t.confirmed_at))}</div>` : ''}
+              </td>
+              <td class="px-3 py-2.5 whitespace-nowrap">${getStatusBadge(t.status)}</td>
+              <td class="px-3 py-2.5 whitespace-nowrap text-right">
+                <button type="button" onclick="openDetailsModal('${escapeHTML(t.id)}')" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-[11px] font-semibold min-h-[30px]">Details</button>
+              </td>
+            </tr>
+          `;
+        })
+        .join('')
+    : '';
 
-  const summaryEl = document.getElementById('ind-stats-summary');
-  if (summaryEl) {
-    summaryEl.innerText = `Total: ${indicatorsMeta.totalCount} · Verified Passed: ${indicatorsMeta.passedCount} · Urgent (May Klase): ${indicatorsMeta.urgentCount} · Not Urgent (Walang Klase): ${indicatorsMeta.noClassCount} · Matching Filter: ${indicatorsMeta.filteredCount}`;
-  }
+  const indicatorRowsHtml = isAdminPortal
+    ? indicatorsData
+        .map(ind => `
+          <tr class="odd:bg-slate-900 even:bg-slate-800/55 hover:bg-emerald-950/35 transition align-top">
+            <td class="px-3 py-2.5 whitespace-nowrap">
+              <span class="px-2 py-0.5 rounded-md bg-slate-950 border border-slate-700 text-[11px] font-mono font-bold text-emerald-300">${escapeHTML(ind.code)}</span>
+              <div class="text-[10px] text-slate-400 mt-1">Recorded: ${escapeHTML(ind.recorded_at_pht || '')}</div>
+              <div class="text-[10px] text-emerald-300 mt-0.5">Deadline: ${escapeHTML(ind.target_deadline_label || '')}</div>
+            </td>
+            <td class="px-3 py-2.5 whitespace-nowrap">
+              <span class="inline-flex items-center justify-center h-12 w-20 rounded-xl bg-slate-950 border border-slate-800 text-[10px] text-slate-500">No Photo</span>
+            </td>
+            <td class="px-3 py-2.5 min-w-[175px]">
+              <div class="font-bold text-slate-100">${escapeHTML(ind.location)}</div>
+              <div class="text-[11px] text-emerald-300">${escapeHTML(ind.category)}</div>
+              <div class="mt-1">${getClassStatusBadge(ind.class_status || 'May Klase')} ${getUrgencyBadge(ind.expected_urgency)}</div>
+            </td>
+            <td class="px-3 py-2.5 min-w-[175px]">
+              <div class="font-semibold text-slate-100">${escapeHTML(formatAssignedStaff(ind.assigned_unit || 'Unassigned'))}</div>
+              <div class="text-[10px] text-emerald-300 mt-0.5">${escapeHTML(ind.workflow_stage || 'Approved Done')}</div>
+              <div class="text-[10px] text-slate-400 mt-0.5">${escapeHTML(ind.indicator_description || '')}</div>
+            </td>
+            <td class="px-3 py-2.5 max-w-[230px]">
+              <div class="font-semibold text-amber-200">${escapeHTML(ind.counter_check_status || 'Confirmed Done')}</div>
+              ${ind.feedback_sample ? `<p class="text-[11px] text-slate-200 mt-0.5">"${escapeHTML(ind.feedback_sample)}"</p>` : ''}
+            </td>
+            <td class="px-3 py-2.5 whitespace-nowrap">${getStatusBadge('Completed')}</td>
+            <td class="px-3 py-2.5 whitespace-nowrap text-right">
+              <button type="button" onclick="openIndicatorDetailsModal('${escapeHTML(ind.code)}')" class="px-3 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-100 text-[11px] font-semibold min-h-[30px]">Details</button>
+            </td>
+          </tr>
+        `)
+        .join('')
+    : '';
 
-  const listEl = document.getElementById('history-indicators-list');
-  if (!listEl) return;
-
-  if (indicatorsData.length === 0) {
-    listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No indicators found matching this filter.</div>`;
+  const combinedRowsHtml = `${ticketRowsHtml}${indicatorRowsHtml}`;
+  if (!combinedRowsHtml) {
+    compList.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">No completed or marked-as-done reports in history yet.</div>`;
     return;
   }
 
-  listEl.innerHTML = `
+  const paginationHtml =
+    isAdminPortal && indicatorsMeta.totalPages > 1
+      ? `
+        <div class="p-3 bg-slate-950/80 border-t border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
+          <div class="text-slate-300">Page <strong>${indicatorsMeta.page}</strong> of <strong>${indicatorsMeta.totalPages}</strong> (${combinedTotal} total entries)</div>
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="loadAdminIndicators(${Math.max(1, indicatorsMeta.page - 1)}, false)" ${indicatorsMeta.page <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-100 font-semibold min-h-[30px]">Previous</button>
+            <button type="button" onclick="loadAdminIndicators(${Math.min(indicatorsMeta.totalPages, indicatorsMeta.page + 1)}, false)" ${indicatorsMeta.page >= indicatorsMeta.totalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 disabled:opacity-40 text-white font-semibold min-h-[30px]">Next</button>
+          </div>
+        </div>
+      `
+      : '';
+
+  compList.innerHTML = `
     <div class="overflow-x-auto">
       <table class="w-full text-left border-collapse min-w-[980px]">
         <thead>
           <tr class="bg-slate-900 text-emerald-100 text-[10px] font-bold uppercase tracking-wider">
-            <th class="px-3 py-2.5">Code &amp; PHT Recorded</th>
+            <th class="px-3 py-2.5">Report ID &amp; Reported (PHT)</th>
+            <th class="px-3 py-2.5">Photo Evidence</th>
             <th class="px-3 py-2.5">Location &amp; Class Status</th>
-            <th class="px-3 py-2.5">Issue &amp; Rule Applied</th>
-            <th class="px-3 py-2.5">Assigned Unit &amp; Deadline</th>
-            <th class="px-3 py-2.5">Counter-Check &amp; Feedback</th>
-            <th class="px-3 py-2.5 text-right">Verified</th>
+            <th class="px-3 py-2.5">Technician &amp; Approval</th>
+            <th class="px-3 py-2.5">Reporter Counter-Check &amp; Feedback</th>
+            <th class="px-3 py-2.5">Status</th>
+            <th class="px-3 py-2.5 text-right">Details</th>
           </tr>
         </thead>
         <tbody class="divide-y divide-slate-800 text-xs">
-          ${indicatorsData
-            .map(ind => `
-              <tr class="odd:bg-slate-900 even:bg-slate-800/55 hover:bg-emerald-950/35 transition align-top">
-                <td class="px-3 py-2 whitespace-nowrap">
-                  <span class="px-2 py-0.5 rounded-md bg-slate-950 border border-slate-700 text-[11px] font-mono font-bold text-emerald-300">${escapeHTML(ind.code)}</span>
-                  <div class="text-[10px] text-slate-400 mt-1">${escapeHTML(ind.recorded_at_pht || '')}</div>
-                </td>
-                <td class="px-3 py-2 min-w-[170px]">
-                  <div class="font-bold text-slate-100">${escapeHTML(ind.location)}</div>
-                  <div class="text-[11px] text-emerald-300">${escapeHTML(ind.category)}</div>
-                  <div class="flex flex-wrap gap-1 mt-1">${getClassStatusBadge(ind.class_status)} ${getUrgencyBadge(ind.expected_urgency)}</div>
-                </td>
-                <td class="px-3 py-2 max-w-[260px]">
-                  <div class="text-slate-100">${escapeHTML(ind.indicator_description)}</div>
-                  <div class="text-[10px] text-slate-400 mt-1">${escapeHTML(ind.rule_applied)}</div>
-                </td>
-                <td class="px-3 py-2 whitespace-nowrap">
-                  <div class="font-semibold text-slate-100">${escapeHTML(formatAssignedStaff(ind.assigned_unit))}</div>
-                  <div class="text-[10px] text-emerald-300 mt-0.5">${escapeHTML(ind.target_deadline_label)}</div>
-                  <div class="text-[10px] text-slate-400 mt-0.5">${escapeHTML(ind.workflow_stage)}</div>
-                </td>
-                <td class="px-3 py-2 max-w-[230px]">
-                  <div class="text-[11px] font-semibold text-amber-200">${escapeHTML(ind.counter_check_status)}</div>
-                  <div class="text-[10px] text-slate-300 italic mt-0.5">"${escapeHTML(ind.feedback_sample || '')}"</div>
-                </td>
-                <td class="px-3 py-2 whitespace-nowrap text-right">
-                  ${
-                    ind.verified
-                      ? '<span class="px-2 py-0.5 rounded-full bg-emerald-950/70 border border-emerald-600/80 text-emerald-300 text-[10px] font-bold">Verified ✓</span>'
-                      : '<span class="px-2 py-0.5 rounded-full bg-red-950/70 border border-red-600/80 text-red-300 text-[10px] font-bold">Mismatch</span>'
-                  }
-                </td>
-              </tr>
-            `)
-            .join('')}
+          ${combinedRowsHtml}
         </tbody>
       </table>
     </div>
-    <div class="p-3 bg-slate-950/80 border-t border-slate-700 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs">
-      <div class="text-slate-300">Page <strong>${indicatorsMeta.page}</strong> of <strong>${indicatorsMeta.totalPages}</strong> (${indicatorsMeta.filteredCount} rows)</div>
-      <div class="flex items-center gap-2">
-        <button type="button" onclick="loadAdminIndicators(${Math.max(1, indicatorsMeta.page - 1)}, false)" ${indicatorsMeta.page <= 1 ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 disabled:opacity-40 text-slate-100 font-semibold min-h-[30px]">Previous</button>
-        <button type="button" onclick="loadAdminIndicators(${Math.min(indicatorsMeta.totalPages, indicatorsMeta.page + 1)}, false)" ${indicatorsMeta.page >= indicatorsMeta.totalPages ? 'disabled' : ''} class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-600 disabled:opacity-40 text-white font-semibold min-h-[30px]">Next</button>
-      </div>
-    </div>
+    ${paginationHtml}
   `;
 }
 
