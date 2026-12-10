@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html class="h-full bg-slate-950" lang="en">
+<html class="h-full bg-[#041813]" lang="en">
 <head>
   <meta charset="utf-8"/>
   <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
@@ -40,8 +40,8 @@
     }
   </style>
 </head>
-<body data-portal-mode="admin" class="h-full flex flex-col font-sans text-slate-100 bg-slate-950 antialiased selection:bg-emerald-500 selection:text-white">
-  <div class="pointer-events-none fixed inset-x-0 top-0 h-80 bg-gradient-to-b from-purple-500/[0.08] via-emerald-500/[0.04] to-transparent -z-10"></div>
+<body data-portal-mode="admin" class="h-full flex flex-col font-sans text-slate-100 bg-[#041813] antialiased selection:bg-emerald-500 selection:text-white">
+  <div class="pointer-events-none fixed inset-x-0 top-0 h-96 bg-gradient-to-b from-emerald-600/[0.18] via-emerald-900/[0.08] to-transparent -z-10"></div>
   <div aria-live="polite" class="fixed bottom-5 right-5 z-[60] flex flex-col gap-2.5 max-w-sm w-[calc(100%-2rem)] sm:w-full pointer-events-none" id="toast-container" role="status"></div>
 
   <!-- IMAGE LIGHTBOX MODAL -->
@@ -86,7 +86,6 @@
               <option value="Structural / Furniture">Structural / Furniture</option>
               <option value="Sanitation / Cleaning">Sanitation / Cleaning</option>
               <option value="IT / Projector Hardware">IT / Projector Hardware</option>
-              <option value="Library">Library</option>
             </select>
           </div>
           <div>
@@ -137,9 +136,9 @@
   <!-- FULL TICKET DETAILS MODAL -->
   <div class="fixed inset-0 bg-slate-950/75 modal-backdrop z-50 flex items-center justify-center p-3 sm:p-4 hidden overflow-y-auto" id="ticket-details-modal" onclick="closeDetailsModal()">
     <div class="bg-slate-900 rounded-2xl max-w-2xl w-full shadow-2xl border border-slate-700 overflow-hidden my-auto" onclick="event.stopPropagation()">
-      <div class="bg-gradient-to-r from-slate-900 via-slate-800 to-emerald-900 px-5 py-3.5 text-white flex items-center justify-between gap-3">
+      <div class="bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-800 px-5 py-3.5 text-white flex items-center justify-between gap-3">
         <div class="flex items-center gap-2.5">
-          <span class="px-2.5 py-0.5 rounded-md bg-emerald-500/20 border border-emerald-400/30 text-xs font-mono font-bold text-emerald-200" id="detail-id">REP-0000</span>
+          <span class="px-2.5 py-0.5 rounded-md bg-[#022c22]/80 border border-emerald-400/30 text-xs font-mono font-bold text-emerald-200" id="detail-id">REP-0000</span>
           <h3 class="font-display text-base font-bold">Full Facility Report Details</h3>
         </div>
         <button class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold min-h-0" onclick="closeDetailsModal()" type="button">Close</button>
@@ -161,32 +160,26 @@
   </div>
 
   <!-- AUTHENTICATION SCREEN (ADMIN PORTAL ONLY) -->
-  <div class="fixed inset-0 bg-emerald-950/85 bg-grid-pattern modal-backdrop z-50 flex items-center justify-center p-4 overflow-y-auto" id="auth-modal">
-    <div class="bg-slate-800/90 rounded-3xl shadow-2xl max-w-4xl w-full overflow-hidden border border-purple-700/40 my-auto grid grid-cols-1 md:grid-cols-5">
-      <div class="md:col-span-2 bg-gradient-to-br from-slate-900 via-purple-950 to-emerald-900 p-7 sm:p-8 text-white flex flex-col justify-between">
+  <div class="fixed inset-0 bg-[#04231b]/90 bg-grid-pattern modal-backdrop z-50 flex items-center justify-center p-4 overflow-y-auto" id="auth-modal">
+    <div class="bg-[#0f172a] rounded-3xl shadow-2xl max-w-4xl w-full overflow-hidden border border-emerald-500/35 my-auto grid grid-cols-1 md:grid-cols-5">
+      <div class="md:col-span-2 bg-gradient-to-br from-emerald-800 via-emerald-700 to-teal-800 p-7 sm:p-8 text-white flex flex-col justify-between">
         <div>
-          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-purple-950/70 border border-purple-400/30 text-[10px] uppercase tracking-widest font-semibold text-purple-200 mb-3">
+          <div class="inline-flex items-center justify-center w-12 h-12 rounded-2xl bg-white/10 border border-white/15 mb-5">
+            <svg class="w-6 h-6 text-emerald-300" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
+          </div>
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#022c22]/85 border border-emerald-400/25 text-[10px] uppercase tracking-widest font-semibold text-emerald-100 mb-3">
             Card MRI Development Inc.
           </div>
           <h2 class="font-display text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight">Admin Portal</h2>
-          <p class="text-xs sm:text-sm text-slate-200/90 mt-2 leading-relaxed">
-            Facility Admin Dispatch Center — Assign technicians, manage PHT deadlines, monitor Maintenance completions, and inspect History &amp; 1,000 Indicators.
+          <p class="text-xs sm:text-sm text-emerald-50/90 mt-2 leading-relaxed">
+            Facility Admin Dispatch Center — Assign technicians, manage PHT deadlines, monitor Maintenance completions, and inspect History.
           </p>
-        </div>
-        <div class="hidden md:block space-y-2 mt-8 pt-6 border-t border-white/15 text-[11px] text-slate-200/85">
-          <div>• <strong>Admin Passcode Required</strong> for registration</div>
-          <div>• <strong>Rule-Based Matrix:</strong> No Machine Learning</div>
-          <div>• <strong>Live Notifications &amp; History</strong></div>
-          <div class="pt-2 text-emerald-300 flex items-center gap-2">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
-            <span data-pht-clock="">Loading PHT...</span>
-          </div>
         </div>
       </div>
 
-      <div class="md:col-span-3 p-5 sm:p-6 flex flex-col justify-center bg-slate-900">
+      <div class="md:col-span-3 p-5 sm:p-6 flex flex-col justify-center bg-[#0f172a]">
         <div class="flex p-1 rounded-xl bg-slate-800/90 border border-slate-700/60 mb-4">
-          <button class="flex-1 py-2 text-center text-xs sm:text-sm font-semibold text-emerald-300 bg-slate-800/90 rounded-lg shadow-sm transition" id="tab-login-btn" onclick="switchAuthTab('login')">Admin Sign In</button>
+          <button class="flex-1 py-2 text-center text-xs sm:text-sm font-semibold text-emerald-400 bg-slate-800 rounded-lg shadow-sm transition" id="tab-login-btn" onclick="switchAuthTab('login')">Admin Sign In</button>
           <button class="flex-1 py-2 text-center text-xs sm:text-sm font-semibold text-slate-300 hover:text-slate-100 rounded-lg transition" id="tab-admin-register-btn" onclick="switchAuthTab('admin-register')">Admin Registration</button>
         </div>
 
@@ -211,7 +204,7 @@
             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1" for="login-password">Password</label>
             <input autocomplete="new-password" class="w-full px-3.5 py-2.5 text-sm bg-slate-800/90 border border-slate-700 rounded-xl" id="login-password" placeholder="••••••••" required="" type="password"/>
           </div>
-          <button class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-semibold text-sm py-3 rounded-xl shadow-md" id="login-submit-btn" type="submit">
+          <button class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-sm py-3 rounded-xl shadow-md transition" id="login-submit-btn" type="submit">
             Sign In to Admin Portal
           </button>
         </form>
@@ -233,21 +226,21 @@
             <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1" for="reg-email">Email Address</label>
             <input autocomplete="email" class="w-full px-3 py-1.5 text-xs bg-slate-800/90 border border-slate-700 rounded-xl" id="reg-email" placeholder="admin@school.edu" required="" type="email"/>
           </div>
-          <div class="p-3 rounded-xl bg-purple-950/50 border border-purple-700/70" id="admin-code-wrapper">
-            <label class="block text-xs font-semibold uppercase tracking-wider text-purple-200 mb-1" for="reg-admin-code">Admin Security Passcode *</label>
-            <input class="w-full px-3 py-1.5 text-xs bg-slate-800/90 border border-purple-700 rounded-xl" id="reg-admin-code" placeholder="Enter Security Passcode" required="" type="password"/>
+          <div class="p-3 rounded-xl bg-emerald-950/50 border border-emerald-700/70" id="admin-code-wrapper">
+            <label class="block text-xs font-semibold uppercase tracking-wider text-emerald-200 mb-1" for="reg-admin-code">Admin Security Passcode *</label>
+            <input class="w-full px-3 py-1.5 text-xs bg-slate-800/90 border border-emerald-700 rounded-xl" id="reg-admin-code" placeholder="Enter Security Passcode" required="" type="password"/>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1" for="reg-password">Password</label>
-              <input autocomplete="new-password" class="w-full px-3 py-1.5 text-xs bg-slate-800/90 border border-slate-700 rounded-xl" id="reg-password" minlength="8" placeholder="Min. 8 chars" required="" type="password"/>
+              <input autocomplete="new-password" class="w-full px-3 py-1.5 text-xs bg-slate-800/90 border border-slate-700 rounded-xl" id="reg-password" minlength="8" placeholder="8+ chars (A-Z, a-z, 0-9)" required="" type="password"/>
             </div>
             <div>
               <label class="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1" for="reg-confirm-password">Confirm Password</label>
               <input autocomplete="new-password" class="w-full px-3 py-1.5 text-xs bg-slate-800/90 border border-slate-700 rounded-xl" id="reg-confirm-password" minlength="8" placeholder="Re-enter password" required="" type="password"/>
             </div>
           </div>
-          <button class="w-full bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-700 hover:to-teal-700 text-white font-semibold text-sm py-3 rounded-xl shadow-md mt-1" id="register-submit-btn" type="submit">
+          <button class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-semibold text-sm py-3 rounded-xl shadow-md transition mt-1" id="register-submit-btn" type="submit">
             Register Admin Account
           </button>
         </form>
@@ -256,16 +249,16 @@
   </div>
 
   <!-- HEADER -->
-  <header class="bg-slate-950/95 backdrop-blur-md text-white shadow-lg sticky top-0 z-40 border-b border-slate-800/80">
+  <header class="bg-[#071614]/95 backdrop-blur-md text-white shadow-lg sticky top-0 z-40 border-b border-emerald-900/50">
     <div class="max-w-full mx-auto px-3 sm:px-5 py-2 flex flex-col sm:flex-row flex-wrap justify-between items-stretch sm:items-center gap-2">
       <div class="flex items-center space-x-3 cursor-pointer" onclick="handleLogoClick()">
-        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-purple-600 to-emerald-600 flex items-center justify-center text-white font-bold shadow-md">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-emerald-700 flex items-center justify-center text-white font-bold shadow-md">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewbox="0 0 24 24"><path d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"></path></svg>
         </div>
         <div>
           <span class="font-display font-bold text-base sm:text-lg tracking-tight text-white block leading-tight">School Facility Report</span>
           <div class="flex items-center gap-2 mt-0.5">
-            <span class="text-[10px] text-purple-300 font-semibold tracking-wider uppercase" id="portal-badge">Admin Portal</span>
+            <span class="text-[10px] text-emerald-400 font-semibold tracking-wider uppercase" id="portal-badge">Admin Portal</span>
             <span class="text-slate-500 text-[10px]">•</span>
             <span class="text-[10px] font-mono text-emerald-300" data-pht-clock="">PHT</span>
           </div>
@@ -274,7 +267,7 @@
 
       <nav class="w-full sm:w-auto flex flex-wrap items-center bg-slate-900/90 p-1 rounded-xl border border-slate-800 text-xs font-semibold">
         <div class="w-full sm:w-auto flex flex-wrap items-center gap-1" id="nav-admin-group">
-          <button class="flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-white bg-emerald-600 transition shadow-sm" id="nav-admin-dispatch" onclick="switchAppTab('admin-dispatch')">Admin Dispatch Center</button>
+          <button class="flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-white bg-emerald-500 transition shadow-sm" id="nav-admin-dispatch" onclick="switchAppTab('admin-dispatch')">Admin Dispatch Center</button>
           <button class="flex-1 sm:flex-none px-3.5 py-1.5 rounded-lg text-slate-300 hover:text-white hover:bg-slate-800/70 transition" id="nav-admin-history" onclick="switchAppTab('history')">History</button>
         </div>
       </nav>
@@ -300,10 +293,10 @@
           </div>
         </div>
         <div class="flex items-center gap-2">
-          <div class="w-9 h-9 rounded-full bg-purple-900/80 border border-purple-700/70 text-purple-200 flex items-center justify-center text-xs font-bold" id="header-user-avatar">AD</div>
+          <div class="w-9 h-9 rounded-full bg-emerald-900/80 border border-emerald-700/70 text-emerald-200 flex items-center justify-center text-xs font-bold" id="header-user-avatar">AD</div>
           <div class="text-left sm:text-right">
             <div class="text-xs font-bold text-slate-100 leading-tight" id="header-user-name">Admin</div>
-            <span class="inline-block text-[10px] font-semibold text-purple-200 bg-purple-950/90 px-2 py-0.5 rounded-md border border-purple-700/80 mt-0.5" id="header-user-role">Admin</span>
+            <span class="inline-block text-[10px] font-semibold text-emerald-300 bg-emerald-950/90 px-2 py-0.5 rounded-md border border-emerald-800/80 mt-0.5" id="header-user-role">Admin</span>
           </div>
         </div>
         <button class="bg-slate-900 hover:bg-red-600 text-slate-300 hover:text-white px-3 py-2 rounded-xl border border-slate-700 transition text-xs font-semibold" onclick="handleLogout()" type="button">Sign Out</button>
@@ -314,11 +307,11 @@
   <main class="max-w-full mx-auto w-full px-3 sm:px-5 py-3 flex-1">
     <!-- ADMIN DISPATCH CENTER -->
     <section class="space-y-3" id="screen-admin-dispatch">
-      <div class="bg-gradient-to-r from-slate-950 via-slate-900 to-emerald-950 text-white rounded-2xl p-3.5 shadow-md border border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+      <div class="bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-800 text-white rounded-2xl p-3.5 shadow-md border border-emerald-600/45 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
         <div>
-          <div class="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-widest font-bold text-emerald-300 bg-emerald-950/90 px-2.5 py-0.5 rounded-full border border-emerald-700/60 mb-1">Administrative Control</div>
+          <div class="inline-flex items-center gap-1.5 text-[10px] uppercase tracking-widest font-bold text-emerald-200 bg-[#022c22]/80 px-2.5 py-0.5 rounded-full border border-emerald-400/25 mb-1">Administrative Control</div>
           <h1 class="font-display text-lg sm:text-xl font-extrabold tracking-tight">Facility Admin Dispatch Center</h1>
-          <p class="text-xs text-slate-300/90">Assign technicians, set PHT target completion deadlines, and see when Maintenance marks a repair as Done.</p>
+          <p class="text-xs text-emerald-100/85">Assign technicians, set PHT target completion deadlines, and see when Maintenance marks a repair as Done.</p>
         </div>
         <button class="bg-white/10 hover:bg-white/20 border border-white/15 text-white text-xs font-semibold px-4 py-2 rounded-xl" onclick="refreshTickets(true)" type="button">Sync Database</button>
       </div>
@@ -344,9 +337,9 @@
           <div class="text-[10px] font-bold text-blue-300 uppercase">In Progress</div>
           <div class="font-display text-2xl font-extrabold text-blue-300 mt-0.5" id="a-stat-progress">0</div>
         </button>
-        <button class="text-left bg-teal-950/40 p-3.5 rounded-xl border border-teal-600/80 border-t-4 border-t-teal-400" id="a-card-done" onclick="filterAdminByCard('Marked as Done')" type="button">
-          <div class="text-[10px] font-bold text-teal-300 uppercase">Marked Done (Counter-Check)</div>
-          <div class="font-display text-2xl font-extrabold text-teal-300 mt-0.5" id="a-stat-done">0</div>
+        <button class="text-left bg-emerald-950/45 p-3.5 rounded-xl border border-emerald-600/80 border-t-4 border-t-emerald-400" id="a-card-done" onclick="filterAdminByCard('Marked as Done')" type="button">
+          <div class="text-[10px] font-bold text-emerald-300 uppercase">Marked Done (Counter-Check)</div>
+          <div class="font-display text-2xl font-extrabold text-emerald-300 mt-0.5" id="a-stat-done">0</div>
         </button>
         <button class="text-left bg-red-950/35 p-3.5 rounded-xl border border-red-700/70 border-t-4 border-t-red-500" id="a-card-high" onclick="filterAdminByCard('High')" type="button">
           <div class="text-[10px] font-bold text-red-300 uppercase">Urgent (High)</div>
@@ -387,7 +380,7 @@
               <option value="Maintenance 3">Maintenance 3 — Structural, IT &amp; Library</option>
             </select>
             <button class="text-xs bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-xl px-3 py-2 font-semibold" onclick="resetAdminFilters()" type="button">Reset</button>
-            <button class="text-xs bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl px-3.5 py-2 font-semibold" onclick="refreshTickets(true)" type="button">Refresh</button>
+            <button class="text-xs bg-emerald-500 hover:bg-emerald-600 text-white rounded-xl px-3.5 py-2 font-semibold" onclick="refreshTickets(true)" type="button">Refresh</button>
           </div>
         </div>
         <div id="admin-tickets-list"></div>
@@ -396,31 +389,26 @@
 
     <!-- HISTORY SCREEN -->
     <section class="hidden space-y-3" id="screen-history">
-      <div class="bg-gradient-to-r from-slate-900 via-emerald-950 to-slate-900 text-white rounded-2xl p-4 border border-emerald-700/50 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
+      <div class="bg-gradient-to-r from-emerald-900 via-emerald-800 to-teal-800 text-white rounded-2xl p-4 border border-emerald-600/45 flex flex-col md:flex-row justify-between items-start md:items-center gap-3">
         <div>
-          <div class="text-[10px] font-bold uppercase tracking-widest text-emerald-300">Audit Trail &amp; Completed Repairs</div>
+          <div class="text-[10px] font-bold uppercase tracking-widest text-emerald-200">Audit Trail &amp; Completed Repairs</div>
           <h1 class="font-display text-lg sm:text-xl font-extrabold">Admin Report History</h1>
-          <p class="text-xs text-slate-300 mt-0.5">See completed repairs (with photos, Maintenance completion approval, and User approval &amp; feedback).</p>
+          <p class="text-xs text-emerald-100/85 mt-0.5">See completed repairs (with photos, Maintenance completion approval, and User approval &amp; feedback).</p>
         </div>
-        <button class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white" onclick="loadHistoryViewData(true)" type="button">Sync History</button>
+        <button class="px-4 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-xs font-bold text-white" onclick="loadHistoryViewData(true)" type="button">Sync History</button>
       </div>
 
       <div class="flex flex-wrap gap-2">
-        <button class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 text-white shadow-sm" id="hist-tab-completed" onclick="switchHistorySubTab('completed')" type="button">Completed Reports &amp; Photos (<span id="hist-completed-count">0</span>)</button>
-        <button class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-slate-800 text-slate-300 hover:text-white" id="hist-tab-logs" onclick="switchHistorySubTab('logs')" type="button">Action Timeline Logs (<span id="hist-logs-count">0</span>)</button>
+        <button class="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-500 text-white shadow-sm" id="hist-tab-completed" onclick="switchHistorySubTab('completed')" type="button">Completed Reports &amp; Photos (<span id="hist-completed-count">0</span>)</button>
       </div>
 
       <div class="bg-slate-900 rounded-2xl border border-slate-700 overflow-hidden" id="history-completed-wrap">
         <div id="history-completed-list"></div>
       </div>
-
-      <div class="hidden bg-slate-900 rounded-2xl border border-slate-700 overflow-hidden" id="history-logs-wrap">
-        <div id="history-logs-list"></div>
-      </div>
     </section>
   </main>
 
-  <footer class="w-full border-t border-slate-800 bg-slate-950 text-slate-400 py-3 px-4 text-xs flex flex-col sm:flex-row items-center justify-between gap-2">
+  <footer class="w-full border-t border-emerald-900/50 bg-[#071614] text-slate-400 py-3 px-4 text-xs flex flex-col sm:flex-row items-center justify-between gap-2">
     <p>School Facility Report Portal · Card MRI Development Inc.</p>
     <p class="text-emerald-400">Philippine Standard Time (Asia/Manila) · Rule-Based System (No ML)</p>
   </footer>
