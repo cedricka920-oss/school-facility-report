@@ -12,8 +12,8 @@ const PORT = Number(process.env.PORT) || 3000;
 const JWT_SECRET = process.env.JWT_SECRET || 'school_facility_secret_2026_change_me';
 const ADMIN_PASSCODE = process.env.ADMIN_PASSCODE || 'ADMIN2026';
 
-const ALLOWED_ROLES = ['Student', 'Admin', 'Maintenance 1', 'Maintenance 2', 'Maintenance 3'];
-const STAFF_ROLES = ['Admin', 'Maintenance 1', 'Maintenance 2', 'Maintenance 3'];
+const ALLOWED_ROLES = ['Student', 'Admin', 'Utility Head', 'Maintenance 1', 'Maintenance 2', 'Maintenance 3'];
+const STAFF_ROLES = ['Admin', 'Utility Head', 'Maintenance 1', 'Maintenance 2', 'Maintenance 3'];
 const MAINT_ROLES = ['Maintenance 1', 'Maintenance 2', 'Maintenance 3'];
 const ALLOWED_CATEGORIES = [
   'Air Conditioning / HVAC',
@@ -21,14 +21,14 @@ const ALLOWED_CATEGORIES = [
   'Plumbing / Water',
   'Structural / Furniture',
   'Sanitation / Cleaning',
-  'IT / Projector Hardware',
-  'Library'
+  'IT / Projector Hardware'
 ];
 const ALLOWED_URGENCIES = ['Low', 'Medium', 'High'];
 const ALLOWED_STATUSES = [
   'Pending',
   'In Progress',
   'Marked as Done',
+  'Pending Verification',
   'Completed',
   'Needs Rework',
   'Resolved'
@@ -397,7 +397,7 @@ async function ensureSchema() {
     }
     await client.query(`
       ALTER TABLE users ADD CONSTRAINT users_role_check
-      CHECK (role IN ('Student', 'Admin', 'Maintenance 1', 'Maintenance 2', 'Maintenance 3'));
+      CHECK (role IN ('Student', 'Admin', 'Utility Head', 'Maintenance 1', 'Maintenance 2', 'Maintenance 3'));
     `);
 
     await client.query(`
@@ -420,6 +420,8 @@ async function ensureSchema() {
 
     // Safely add new columns if upgrading an existing Neon database
     const alterColumns = [
+      `ALTER TABLE tickets ADD COLUMN IF NOT EXISTS image_data TEXT;`,
+      `ALTER TABLE tickets ADD COLUMN IF NOT EXISTS maintenance_image_data TEXT;`,
       `ALTER TABLE tickets ADD COLUMN IF NOT EXISTS class_status TEXT NOT NULL DEFAULT 'May Klase';`,
       `ALTER TABLE tickets ADD COLUMN IF NOT EXISTS has_class BOOLEAN NOT NULL DEFAULT TRUE;`,
       `ALTER TABLE tickets ADD COLUMN IF NOT EXISTS assignment_status TEXT NOT NULL DEFAULT 'None';`,
@@ -458,7 +460,7 @@ async function ensureSchema() {
     }
     await client.query(`
       ALTER TABLE tickets ADD CONSTRAINT tickets_status_check
-      CHECK (status IN ('Pending', 'In Progress', 'Marked as Done', 'Completed', 'Needs Rework', 'Resolved'));
+      CHECK (status IN ('Pending', 'In Progress', 'Marked as Done', 'Pending Verification', 'Completed', 'Needs Rework', 'Resolved'));
     `);
     await client.query(`
       ALTER TABLE tickets ADD CONSTRAINT tickets_assigned_to_check
@@ -480,7 +482,7 @@ async function ensureSchema() {
     await client.query(`
       CREATE TABLE IF NOT EXISTS notifications (
         id SERIAL PRIMARY KEY,
-        user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+        target_user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
         ticket_id TEXT,
         title TEXT NOT NULL,
         message TEXT NOT NULL,
@@ -501,6 +503,7 @@ async function ensureSchema() {
         created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       );
     `);
+    await client.query(`ALTER TABLE ticket_history ADD COLUMN IF NOT EXISTS actor_id INTEGER REFERENCES users(id) ON DELETE SET NULL;`);
 
     await client.query(`
       CREATE TABLE IF NOT EXISTS system_indicators (
@@ -526,7 +529,7 @@ async function ensureSchema() {
     await client.query(`CREATE INDEX IF NOT EXISTS idx_tickets_reporter_id ON tickets(reporter_id);`);
     await client.query(`CREATE INDEX IF NOT EXISTS idx_tickets_created_at ON tickets(created_at DESC);`);
     await client.query(`CREATE INDEX IF NOT EXISTS idx_tickets_status ON tickets(status);`);
-    await client.query(`CREATE INDEX IF NOT EXISTS idx_notifications_user_id ON notifications(user_id, created_at DESC);`);
+    await client.query(`CREATE INDEX IF NOT EXISTS idx_notifications_target_user_id ON notifications(target_user_id, created_at DESC);`);
     await client.query(`CREATE INDEX IF NOT EXISTS idx_ticket_history_ticket_id ON ticket_history(ticket_id, created_at DESC);`);
     await client.query(`CREATE INDEX IF NOT EXISTS idx_system_indicators_code ON system_indicators(code);`);
 
@@ -634,9 +637,9 @@ async function createNotificationsForUsers(userIds, ticketId, title, message) {
   for (const userId of uniqueIds) {
     try {
       const res = await pool.query(
-        `INSERT INTO notifications (user_id, ticket_id, title, message)
+        `INSERT INTO notifications (target_user_id, ticket_id, title, message)
          VALUES ($1, $2, $3, $4)
-         RETURNING id, user_id, ticket_id, title, message, is_read, created_at;`,
+         RETURNING id, target_user_id AS user_id, ticket_id, title, message, is_read, created_at;`,
         [userId, ticketId || null, title, message]
       );
       if (res.rows[0]) {
@@ -698,11 +701,11 @@ function decorateTicket(row) {
 // =============================================================================
 // PAGE ROUTES (Separated User, Admin, and Maintenance Portals)
 // =============================================================================
-app.get(['/', '/user', '/user.html'], (req, res) => {
+app.get(['/', '/user', '/user.html', '/index.html'], (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'index.html'));
 });
 
-app.get(['/admin', '/admin.html', '/staff', '/staff.html'], (req, res) => {
+app.get(['/admin', '/admin.html'], (req, res) => {
   res.sendFile(path.join(__dirname, 'public', 'admin.html'));
 });
 
@@ -742,8 +745,17 @@ app.post('/api/auth/register', async (req, res) => {
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return res.status(400).json({ error: 'Please enter a valid email address.' });
     }
-    if (password.length < 8) {
-      return res.status(400).json({ error: 'Password must be at least 8 characters long.' });
+    if (
+      password.length < 8 ||
+      /\s/.test(password) ||
+      !/[A-Z]/.test(password) ||
+      !/[a-z]/.test(password) ||
+      !/[0-9]/.test(password)
+    ) {
+      return res.status(400).json({
+        error:
+          'Password must be a strong alphanumeric password: at least 8 characters with uppercase (A-Z), lowercase (a-z), a number (0-9), and no spaces.'
+      });
     }
     if (!ALLOWED_ROLES.includes(role)) {
       return res.status(400).json({ error: 'Invalid account role selected.' });
@@ -1109,7 +1121,7 @@ app.patch('/api/tickets/:id', authenticateToken, async (req, res) => {
       return res.json({ ticket });
     }
 
-    // 2. MAINTENANCE TECHNICIAN UPDATES (Start Work, Mark as Done, Update Target Deadline)
+    // 2. MAINTENANCE TECHNICIAN UPDATES (Start Work, Mark as Done, Update Target Deadline, Repair Photo Evidence)
     if (isMaint) {
       if (existing.assigned_to !== req.user.role) {
         return res.status(403).json({ error: 'You can only update reports assigned to your unit.' });
@@ -1118,8 +1130,29 @@ app.patch('/api/tickets/:id', authenticateToken, async (req, res) => {
       const nextStatusRaw = req.body.status ? String(req.body.status) : existing.status;
       // Maintenance "Mark as Done" or "Resolved" transitions to 'Marked as Done' (awaiting Reporter Counter-Check)
       const nextStatus = nextStatusRaw === 'Resolved' ? 'Marked as Done' : nextStatusRaw;
-      if (!['Pending', 'In Progress', 'Marked as Done'].includes(nextStatus)) {
+      const allowedMaintNext = ['Pending', 'In Progress', 'Marked as Done'];
+      if (nextStatus === existing.status && existing.status === 'Needs Rework') {
+        allowedMaintNext.push('Needs Rework');
+      }
+      if (!allowedMaintNext.includes(nextStatus)) {
         return res.status(400).json({ error: 'Invalid status update for maintenance.' });
+      }
+
+      const incomingMaintImg =
+        req.body.maintenance_image_data !== undefined
+          ? req.body.maintenance_image_data
+          : req.body.maintenanceImageData;
+      let maintenanceImageData = existing.maintenance_image_data || null;
+      let hasMaintPhotoChange = false;
+      if (incomingMaintImg === null || incomingMaintImg === '') {
+        maintenanceImageData = null;
+        hasMaintPhotoChange = existing.maintenance_image_data !== null;
+      } else if (typeof incomingMaintImg === 'string') {
+        if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(incomingMaintImg)) {
+          return res.status(400).json({ error: 'Invalid maintenance photo evidence format.' });
+        }
+        maintenanceImageData = incomingMaintImg;
+        hasMaintPhotoChange = true;
       }
 
       const completionNotes =
@@ -1156,25 +1189,27 @@ app.patch('/api/tickets/:id', authenticateToken, async (req, res) => {
       }
 
       const isStartingWork = nextStatus === 'In Progress';
-      const isMarkingDone = nextStatus === 'Marked as Done';
+      const isMarkingDone = nextStatus === 'Marked as Done' && (req.body.status === 'Marked as Done' || req.body.status === 'Resolved' || existing.status !== 'Marked as Done');
 
       const updated = await pool.query(
         `UPDATE tickets
          SET status = $1,
              completion_notes = $2,
-             estimated_days = $3,
-             estimated_hours = $4,
-             target_completion_at = $5,
-             started_at = CASE WHEN $6 THEN COALESCE(started_at, NOW()) ELSE started_at END,
-             marked_done_at = CASE WHEN $7 THEN NOW() ELSE marked_done_at END,
-             marked_done_by = CASE WHEN $7 THEN $8 ELSE marked_done_by END,
-             reporter_confirmation = CASE WHEN $7 THEN 'Pending' ELSE reporter_confirmation END,
+             maintenance_image_data = $3,
+             estimated_days = $4,
+             estimated_hours = $5,
+             target_completion_at = $6,
+             started_at = CASE WHEN $7 THEN COALESCE(started_at, NOW()) ELSE started_at END,
+             marked_done_at = CASE WHEN $8 THEN NOW() ELSE marked_done_at END,
+             marked_done_by = CASE WHEN $8 THEN $9 ELSE marked_done_by END,
+             reporter_confirmation = CASE WHEN $8 THEN 'Pending' ELSE reporter_confirmation END,
              updated_at = NOW()
-         WHERE id = $9
+         WHERE id = $10
          RETURNING *;`,
         [
           nextStatus,
           completionNotes,
+          maintenanceImageData,
           estimatedDays,
           estimatedHours,
           targetCompletionAt,
@@ -1193,14 +1228,14 @@ app.patch('/api/tickets/:id', authenticateToken, async (req, res) => {
           ticketId: id,
           user: req.user,
           action: 'Marked as Done by Maintenance',
-          details: `Approved/completed by ${req.user.name} (${req.user.role})${completionNotes ? ` · Notes: ${completionNotes}` : ''}`
+          details: `Approved/completed by ${req.user.name} (${req.user.role})${maintenanceImageData ? ' · Repair photo evidence attached' : ''}${completionNotes ? ` · Notes: ${completionNotes}` : ''}`
         });
 
         await createNotificationsForUsers(
           [existing.reporter_id],
           id,
           `Mark as Done: ${id} — Paki-Counter Check`,
-          `${req.user.role} marked "${existing.location}" as DONE. Paki-confirm kung Nagawa o Hindi Nagawa at magbigay ng feedback.`
+          `${req.user.role} marked "${existing.location}" as DONE${maintenanceImageData ? ' (with photo evidence)' : ''}. Paki-confirm kung Nagawa o Hindi Nagawa at magbigay ng feedback.`
         );
         await createNotificationsForUsers(
           adminIds,
@@ -1221,6 +1256,13 @@ app.patch('/api/tickets/:id', authenticateToken, async (req, res) => {
           `Work Started: ${id}`,
           `${req.user.role} started repair on ${existing.location}. Target completion: ${ticket.target_completion_pht}`
         );
+      } else if (hasMaintPhotoChange) {
+        await addTicketHistory({
+          ticketId: id,
+          user: req.user,
+          action: maintenanceImageData ? 'Uploaded Repair Photo Evidence' : 'Removed Repair Photo Evidence',
+          details: `${req.user.name} (${req.user.role}) ${maintenanceImageData ? 'attached repair photo proof' : 'removed repair photo proof'}`
+        });
       } else if (req.body.target_completion_at || req.body.estimated_days || req.body.estimated_hours) {
         await addTicketHistory({
           ticketId: id,
@@ -1638,9 +1680,9 @@ app.patch('/api/indicators/:code', authenticateToken, async (req, res) => {
 app.get('/api/notifications', authenticateToken, async (req, res) => {
   try {
     const result = await pool.query(
-      `SELECT id, user_id, ticket_id, title, message, is_read, created_at
+      `SELECT id, target_user_id AS user_id, ticket_id, title, message, is_read, created_at
        FROM notifications
-       WHERE user_id = $1
+       WHERE target_user_id = $1
        ORDER BY created_at DESC
        LIMIT 40;`,
       [req.user.id]
@@ -1691,7 +1733,7 @@ app.get('/api/notifications/stream', authenticateToken, (req, res) => {
 app.patch('/api/notifications/:id/read', authenticateToken, async (req, res) => {
   try {
     await pool.query(
-      `UPDATE notifications SET is_read = TRUE WHERE id = $1 AND user_id = $2;`,
+      `UPDATE notifications SET is_read = TRUE WHERE id = $1 AND target_user_id = $2;`,
       [req.params.id, req.user.id]
     );
     res.json({ ok: true });
@@ -1702,7 +1744,7 @@ app.patch('/api/notifications/:id/read', authenticateToken, async (req, res) => 
 
 app.patch('/api/notifications/read-all', authenticateToken, async (req, res) => {
   try {
-    await pool.query(`UPDATE notifications SET is_read = TRUE WHERE user_id = $1;`, [req.user.id]);
+    await pool.query(`UPDATE notifications SET is_read = TRUE WHERE target_user_id = $1;`, [req.user.id]);
     res.json({ ok: true });
   } catch (err) {
     res.status(500).json({ error: 'Could not mark notifications read.' });
